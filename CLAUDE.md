@@ -166,10 +166,10 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] Secure sharing (user search API, view/download permission, change permission, revoke deletes wrapped key, history, shared-with-me / shared-by-me page)
 - [x] RBAC: @admin_required, admin user management (activate/deactivate, clear lockout, role change, no self-modification), admin file registry (metadata only), CLI create-admin / seed-demo
 - [x] Dashboards: user (stat tiles, 14-day activity line chart, files-by-type bars, recent files/events) and admin (system stats, login success vs failed chart, top events, alerts, failed-login usernames); live DB queries in stats_service; CVD-validated palette #3b82f6/#d97706/#8b5cf6
-- [x] Test suite: 88 pytest tests (crypto primitives, auth/lockout/rate limit/sessions, files/validation/storage guard, integrity, signatures, sharing/revocation/access control, RBAC, audit immutability + chain tamper detection, headers, CSRF)
+- [x] Test suite: 122 pytest tests (incl. tests/test_workflows.py edge cases) (crypto primitives, auth/lockout/rate limit/sessions, files/validation/storage guard, integrity, signatures, sharing/revocation/access control, RBAC, audit immutability + chain tamper detection, headers, CSRF)
 - [x] README (architecture, security mechanisms, workflows, setup, demo guide, screenshots in docs/screenshots/)
 
-**Status: feature-complete for the semester project.** All 88 tests pass; app verified in a real
+**Status: feature-complete for the semester project.** All 122 tests pass; app verified in a real
 browser (no console/CSP errors, responsive at 390px).
 
 ### Conventions learned during development (read before changing things)
@@ -181,6 +181,12 @@ browser (no console/CSP errors, responsive at 390px).
 - `audit.log_event()` commits on its own; call it after committing the audited change.
 - When adding a file operation, authorize with `file_service.get_access(user, public_id, level)`
   (levels `view` < `download` < `owner`) — never query `File` by id in a route.
+- Filenames go through `validators.safe_display_name` (keeps Unicode, strips paths, reserved and
+  Cf/bidi characters) — do NOT switch back to `secure_filename`, it drops non-Latin names.
+- Text uploads are accepted in any 8-bit encoding (binary check only); previews/inspector decode
+  UTF-8 then cp1252.
+- Any user-supplied LIKE pattern must go through `validators.escape_like` with `escape="\\"`.
+- Wrong vault-unlock passwords count toward lockout via `auth_service.record_failed_password`.
 - Demo accounts come from `flask --app run seed-demo` (passwords listed in README/`app/cli.py`).
 
 ### Known limitations / ideas

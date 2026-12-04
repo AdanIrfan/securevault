@@ -77,7 +77,7 @@ control**, and every security event goes into a **hash-chained, append-only audi
 | Cryptography | [`cryptography`](https://cryptography.io) (AES-GCM, RSA-OAEP, RSA-PSS, SHA-256), [`argon2-cffi`](https://argon2-cffi.readthedocs.io) (Argon2id) |
 | Frontend | HTML5, CSS3, vanilla JavaScript, Bootstrap 5.3, Bootstrap Icons, Chart.js 4 (all vendored locally; no CDN) |
 | Database | SQLite via SQLAlchemy ORM (tables created automatically) |
-| Testing | pytest (88 tests) |
+| Testing | pytest (122 tests) |
 
 ## Architecture
 
@@ -261,7 +261,7 @@ To reset all data, stop the server and delete `instance/securevault.db` and `sto
 ## Running the tests
 
 ```bash
-python -m pytest            # 88 tests, ~40 s
+python -m pytest            # 122 tests, ~1 min
 python -m pytest -v tests/test_crypto.py
 ```
 
@@ -272,6 +272,7 @@ python -m pytest -v tests/test_crypto.py
 | `test_files.py` | Encryption at rest, unique ciphertexts, download, tampered download refused, invalid uploads, size limits (app limit and HTTP 413), filename sanitising, storage path guard, preview sandboxing, delete |
 | `test_integrity_signatures.py` | Integrity intact/tampered/local copy/verify-all, signing, signature verification, modified-file detection, re-sign, export, owner-only signing |
 | `test_sharing_access.py` | Sharing, per-user wrapped keys, view vs download, permission change, revocation, unauthorized access on every route, share management by non-owners, user search |
+| `test_workflows.py` | Edge cases from a manual workflow review: Unicode/RTL-override filenames, Windows-1252 CSVs, missing blobs, vault-unlock lockout, LIKE-wildcard escaping, preview policies, profile updates, public-key export, delete cascades, deactivated recipients, log filters/pagination, deleted-entry chain detection, chart data, key vault and rate limiter units, CLI commands, tamper script |
 | `test_admin_audit.py` | Admin-only routes, admins cannot decrypt, deactivate/reactivate, unlock, role change, no self-modification, privilege escalation blocked, log visibility, audit immutability, hash-chain tamper detection, CSV export, dashboards, security headers, CSRF, error pages |
 
 Tests use an in-memory database, a temporary storage directory and smaller (test-only) key sizes
@@ -336,7 +337,13 @@ These were captured from the running app with the demo data. Replace them with y
 - **In-memory rate limiter and key vault** are per process; a multi-process deployment would need
   a shared store (e.g. Redis) and HTTPS with `SESSION_COOKIE_SECURE=true`.
 - Files are processed in memory (16 MB limit by default); no streaming encryption for very large files.
-- Inline previews are limited to images, PDFs and text; other types are download-only.
+- Inline previews are limited to images, PDFs and text; other types are download-only. Image and
+  text previews run in a CSP sandbox; PDFs cannot (browser PDF viewers refuse sandboxed
+  documents), so they get a no-network CSP instead and rely on the browser's PDF viewer isolation.
+- If a user only browses non-cryptographic pages for longer than the session lifetime, their
+  in-memory keys expire before the session does and the *Unlock vault* page appears.
+- Lockout messages reveal that a username exists once it is under attack (unknown usernames
+  are never "locked").
 - Password-change re-seals the keys only for the current session; other sessions keep their
   unlocked keys until they expire.
 - SQLite is used for easy demonstration; the audit-log triggers are SQLite-specific.
