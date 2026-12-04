@@ -1,0 +1,73 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, verify_badge, empty, post_button %}
+{% block title %}Integrity verification{% endblock %}
+{% block page_title %}Integrity verification{% endblock %}
+{% block content %}
+{% if results %}
+<div class="sv-card mb-4">
+  <div class="sv-card-title mb-3"><i class="bi bi-clipboard2-pulse text-cyan"></i> Verification result{{ 's' if results | length > 1 }}</div>
+  {% for r in results %}{% include "integrity/_result.html" %}{% endfor %}
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="sv-card">
+      <div class="d-flex flex-wrap gap-2 align-items-start mb-3">
+        <div>
+          <div class="sv-card-title"><i class="bi bi-fingerprint text-green"></i> Files you can verify</div>
+          <div class="sv-card-sub mb-0">Decrypts each file with your key, checks the GCM tag, then recomputes SHA-256.</div>
+        </div>
+        {% if files %}<div class="ms-auto">{{ post_button(url_for('integrity.verify_all'), 'Verify all', 'bi-shield-check', cls='btn btn-primary btn-sm', loading='Verifying…') }}</div>{% endif %}
+      </div>
+      {% if files %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>File</th><th>Recorded SHA-256</th><th>Status</th><th>Last check</th><th class="text-end"></th></tr></thead>
+          <tbody>
+          {% for f in files %}
+            <tr>
+              <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('files.detail', public_id=f.public_id) }}">{{ file_icon(f.extension) }}<span class="truncate text-white">{{ f.original_filename }}</span></a>
+                {% if f.owner_id != current_user.id %}<small class="text-dim">shared by {{ f.owner.username }}</small>{% endif %}</td>
+              <td class="mono small text-cyan">{{ f.sha256[:20] }}…</td>
+              <td>{{ verify_badge(f) }}</td>
+              <td class="small text-muted">{{ f.last_verified_at | dt }}</td>
+              <td class="text-end">{{ post_button(url_for('integrity.verify', public_id=f.public_id), 'Verify', 'bi-fingerprint', loading='…') }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty('bi-fingerprint', 'Nothing to verify', 'Upload a file or ask someone to share one with you.', url_for('files.upload'), 'Upload a file') }}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-file-earmark-diff text-amber"></i> Compare a local copy</div>
+      <div class="sv-card-sub">Got a copy by email or USB? Check whether it is byte-for-byte identical to the original. Your file is hashed only, never stored.</div>
+      {% if files %}
+      <form method="post" action="{{ url_for('integrity.compare') }}" enctype="multipart/form-data" data-loading="Hashing…">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label">Original file in SecureVault</label>
+        <select class="form-select mb-3" name="file_id" required>
+          {% for f in files %}<option value="{{ f.public_id }}" {{ 'selected' if focus and focus.id == f.id }}>{{ f.original_filename }}</option>{% endfor %}
+        </select>
+        <label class="form-label">Local copy to check</label>
+        <input class="form-control mb-3" type="file" name="local_file" required>
+        <button class="btn btn-primary w-100"><i class="bi bi-hash me-1"></i>Compute & compare</button>
+      </form>
+      {% else %}<p class="text-muted small mb-0">Upload a file first.</p>{% endif %}
+    </div>
+    <div class="sv-card">
+      <div class="sv-card-title"><i class="bi bi-mortarboard text-blue"></i> Tamper demonstration</div>
+      <ol class="small text-muted ps-3 mb-0">
+        <li class="mb-1">Download a text file, change one character, and compare it above — the hash differs completely (avalanche effect).</li>
+        <li class="mb-1">Or flip one byte of the stored ciphertext from a terminal:<br><code>python scripts/tamper_demo.py &lt;file-id&gt;</code></li>
+        <li>Click <em>Verify</em> — AES-GCM rejects the modified blob. Run the script again to restore it.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

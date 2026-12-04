@@ -1,0 +1,20 @@
+{# Renders one IntegrityResult `r` #}
+<div class="result-banner {{ 'ok' if r.ok else 'bad' }} mb-3">
+  <i class="bi {{ 'bi-shield-check' if r.ok else 'bi-shield-exclamation' }}"></i>
+  <div class="min-w-0 flex-grow-1">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+      <strong class="text-white">{{ 'INTACT' if r.ok else 'MODIFIED' }} — {{ r.file.original_filename }}</strong>
+      <span class="badge-soft neutral">{{ 'Stored file check' if r.mode == 'stored' else 'Local copy: ' ~ r.local_name }}</span>
+    </div>
+    <div class="small text-muted mb-2">{{ r.message }}</div>
+    <dl class="kv small mb-0">
+      {% if r.mode == 'stored' %}
+      <dt>AES-GCM tag</dt><dd>{% if r.gcm_ok %}<span class="text-green"><i class="bi bi-check-circle-fill me-1"></i>authentic</span>{% else %}<span class="text-red"><i class="bi bi-x-circle-fill me-1"></i>authentication failed — ciphertext altered, decryption refused</span>{% endif %}</dd>
+      {% endif %}
+      <dt>Expected SHA-256</dt><dd class="mono break-all text-cyan">{{ r.expected }}</dd>
+      <dt>Computed SHA-256</dt><dd class="mono break-all {{ 'text-green' if r.hash_ok else 'text-red' }}">{{ r.actual or 'not computable (decryption failed)' }}</dd>
+      {% if r.local_size is not none %}<dt>Local copy size</dt><dd>{{ r.local_size }} bytes (original {{ r.file.size_bytes }})</dd>{% endif %}
+      <dt>Checked</dt><dd>{{ r.checked_at | dt('%d %b %Y, %H:%M:%S') }}</dd>
+    </dl>
+  </div>
+</div>

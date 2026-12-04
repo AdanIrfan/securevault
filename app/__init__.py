@@ -40,9 +40,9 @@ def create_app(config_name: str | None = None, overrides: dict | None = None) ->
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .routes import auth, dashboard, files, main, profile
+    from .routes import auth, dashboard, files, integrity, main, profile
 
-    for module in (main, auth, dashboard, profile, files):
+    for module in (main, auth, dashboard, profile, files, integrity):
         app.register_blueprint(module.bp)
 
 

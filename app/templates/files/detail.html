@@ -102,7 +102,7 @@
         <dt>Key copies</dt><dd>{{ file.keys.count() }} user{{ 's' if file.keys.count() != 1 }} can unwrap this file key</dd>
       </dl>
     </div>
-    {% block side_panels %}{% endblock %}
+    {% if has_endpoint('integrity.verify') %}{% include "files/_integrity_panel.html" %}{% endif %}
   </div>
 </div>
 {% endblock %}
