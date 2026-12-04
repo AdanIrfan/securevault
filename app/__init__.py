@@ -32,6 +32,9 @@ def create_app(config_name: str | None = None, overrides: dict | None = None) ->
     _register_error_handlers(app)
     _register_template_helpers(app)
 
+    from .cli import register_cli
+    register_cli(app)
+
     with app.app_context():
         from . import models  # noqa: F401  (register models before create_all)
         db.create_all()
@@ -40,9 +43,9 @@ def create_app(config_name: str | None = None, overrides: dict | None = None) ->
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .routes import auth, dashboard, files, integrity, main, profile, sharing, signatures
+    from .routes import admin, auth, dashboard, files, integrity, main, profile, sharing, signatures
 
-    for module in (main, auth, dashboard, profile, files, sharing, integrity, signatures):
+    for module in (main, auth, dashboard, profile, files, sharing, integrity, signatures, admin):
         app.register_blueprint(module.bp)
 
 

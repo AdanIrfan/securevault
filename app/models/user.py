@@ -76,4 +76,6 @@ class User(UserMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(public_id: str):
-    return db.session.execute(db.select(User).filter_by(public_id=public_id)).scalar_one_or_none()
+    user = db.session.execute(db.select(User).filter_by(public_id=public_id)).scalar_one_or_none()
+    # A deactivated account is logged out on its very next request.
+    return user if user is not None and user.is_active else None

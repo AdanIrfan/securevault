@@ -1,0 +1,39 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, verify_badge, empty %}
+{% block title %}File registry{% endblock %}
+{% block page_title %}File registry{% endblock %}
+{% block content %}
+<div class="sv-card">
+  <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+    <div>
+      <div class="sv-card-title mb-0"><i class="bi bi-hdd-stack text-cyan"></i> All encrypted files (metadata only)</div>
+      <div class="text-muted small">Admins see metadata for oversight. Without a wrapped key, admins cannot decrypt contents.</div>
+    </div>
+    <form class="ms-auto" method="get">
+      <div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="File or owner" maxlength="64"></div>
+    </form>
+  </div>
+  {% if files %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>File</th><th>Owner</th><th>Size</th><th>SHA-256</th><th>Shares</th><th>Signed</th><th>Integrity</th><th>Uploaded</th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2">{{ file_icon(f.extension) }}<span class="truncate text-white">{{ f.original_filename }}</span></div></td>
+          <td>{{ f.owner.username }}</td>
+          <td class="text-muted">{{ f.size_bytes | filesize }}</td>
+          <td class="mono small text-cyan">{{ f.sha256[:16] }}…</td>
+          <td>{{ share_counts.get(f.id, 0) }}</td>
+          <td>{% if f.signatures.count() %}<i class="bi bi-patch-check-fill text-violet"></i>{% else %}<span class="text-dim">—</span>{% endif %}</td>
+          <td>{{ verify_badge(f) }}</td>
+          <td class="small text-muted">{{ f.created_at | dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('bi-hdd-stack', 'No files', 'No files have been uploaded yet.') }}{% endif %}
+</div>
+{% endblock %}

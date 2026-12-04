@@ -1,0 +1,68 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import empty %}
+{% block title %}User management{% endblock %}
+{% block page_title %}User management{% endblock %}
+{% block content %}
+<div class="sv-card">
+  <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+    <div>
+      <div class="sv-card-title mb-0"><i class="bi bi-person-gear text-amber"></i> Registered users</div>
+      <div class="text-muted small">{{ users | length }} shown · admins manage accounts but cannot decrypt user files</div>
+    </div>
+    <form class="ms-auto d-flex flex-wrap gap-2" method="get">
+      <div class="input-group input-group-sm w-auto"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Username or email" maxlength="64"></div>
+      <select class="form-select form-select-sm w-auto" name="role" data-autosubmit>
+        <option value="">All roles</option>{% for r in roles %}<option value="{{ r }}" {{ 'selected' if role == r }}>{{ r | title }}</option>{% endfor %}
+      </select>
+      <select class="form-select form-select-sm w-auto" name="status" data-autosubmit>
+        <option value="">Any status</option><option value="active" {{ 'selected' if status == 'active' }}>Active</option><option value="inactive" {{ 'selected' if status == 'inactive' }}>Deactivated</option>
+      </select>
+    </form>
+  </div>
+  {% if users %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Files</th><th>Last login</th><th>Key fingerprint</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        {% set me = u.id == current_user.id %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><span class="sv-avatar">{{ u.username[:2] | upper }}</span>
+            <div class="min-w-0"><div class="text-white fw-650">{{ u.username }}{% if me %} <span class="badge-soft info">you</span>{% endif %}</div><small class="text-dim">{{ u.email }}</small></div></div></td>
+          <td><span class="badge-soft {{ 'violet' if u.is_admin else 'neutral' }}">{{ u.role | title }}</span></td>
+          <td>{% if not u.active %}<span class="badge-soft bad">Deactivated</span>
+              {% elif u.is_locked() %}<span class="badge-soft warn"><i class="bi bi-lock me-1"></i>Locked</span>
+              {% else %}<span class="badge-soft ok">Active</span>{% endif %}
+              {% if u.failed_login_count %}<div class="small text-amber mt-1">{{ u.failed_login_count }} failed attempt(s)</div>{% endif %}</td>
+          <td>{{ file_counts.get(u.id, 0) }}</td>
+          <td class="small text-muted">{{ u.last_login_at | dt }}<div class="mono text-dim">{{ u.last_login_ip or '' }}</div></td>
+          <td class="mono small text-dim">{{ (u.enc_key_fingerprint or '—')[:19] }}</td>
+          <td class="text-end">
+            {% if me %}<span class="text-dim small">—</span>{% else %}
+            <div class="dropdown">
+              <button class="btn btn-outline-light btn-sm" data-bs-toggle="dropdown" aria-expanded="false">Manage <i class="bi bi-chevron-down small"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                {% if u.is_locked() or u.failed_login_count %}
+                <li><form method="post" action="{{ url_for('admin.unlock', public_id=u.public_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="dropdown-item"><i class="bi bi-unlock me-2"></i>Clear lockout</button></form></li>{% endif %}
+                <li><form method="post" action="{{ url_for('admin.change_role', public_id=u.public_id) }}"
+                      data-confirm="{{ 'Remove admin rights from' if u.is_admin else 'Grant admin rights to' }} {{ u.username }}?" data-confirm-title="Change role" data-confirm-button="Change role">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="role" value="{{ 'user' if u.is_admin else 'admin' }}">
+                  <button class="dropdown-item"><i class="bi bi-person-badge me-2"></i>{{ 'Demote to user' if u.is_admin else 'Promote to admin' }}</button></form></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><form method="post" action="{{ url_for('admin.toggle_active', public_id=u.public_id) }}"
+                      {% if u.active %}data-confirm="Deactivate {{ u.username }}? They are signed out immediately and cannot log in until reactivated. Their files are kept." data-confirm-title="Deactivate account" data-confirm-button="Deactivate" data-confirm-danger="1"{% endif %}>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="active" value="{{ '0' if u.active else '1' }}">
+                  <button class="dropdown-item {{ 'text-red' if u.active else 'text-green' }}"><i class="bi {{ 'bi-person-slash' if u.active else 'bi-person-check' }} me-2"></i>{{ 'Deactivate' if u.active else 'Reactivate' }}</button></form></li>
+              </ul>
+            </div>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ empty('bi-people', 'No users found', 'Try a different search or filter.') }}{% endif %}
+</div>
+{% endblock %}

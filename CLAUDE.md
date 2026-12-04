@@ -164,7 +164,7 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] SHA-256 integrity verification (stored file: GCM + hash; local copy compare; verify all), scripts/tamper_demo.py
 - [x] RSA-PSS digital signatures (sign/re-sign, verify stored + local copy, export .sig + PEM verifiable with OpenSSL)
 - [x] Secure sharing (user search API, view/download permission, change permission, revoke deletes wrapped key, history, shared-with-me / shared-by-me page)
-- [ ] RBAC + admin pages
+- [x] RBAC: @admin_required, admin user management (activate/deactivate, clear lockout, role change, no self-modification), admin file registry (metadata only), CLI create-admin / seed-demo
 - [ ] Dashboards with Chart.js
 - [ ] Test suite
 - [ ] README
