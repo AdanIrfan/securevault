@@ -348,3 +348,4 @@ code { color: var(--sv-cyan); font-size: 0.85em; }
 .w-fit { width: fit-content; }
 .min-w-0 { min-width: 0; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-avatar.avatar-lg { width: 72px; height: 72px; }

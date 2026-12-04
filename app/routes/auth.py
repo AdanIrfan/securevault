@@ -4,10 +4,10 @@ from urllib.parse import urlsplit
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from ..forms import LoginForm, RegisterForm
+from ..forms import LoginForm, RegisterForm, UnlockForm
 from ..security.rate_limit import login_limiter
 from ..services import audit_service as audit
-from ..services import auth_service
+from ..services import auth_service, key_service
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -21,11 +21,14 @@ def safe_next(target: str | None, fallback: str) -> str:
     return fallback
 
 
-def start_session(user, password: str) -> None:
-    """Begin a fresh authenticated session (old session data discarded: anti-fixation)."""
+def start_session(user, keys) -> None:
+    """Begin a fresh authenticated session (old session data discarded: anti-fixation)
+    and place the user's unlocked private keys in the session vault."""
+    key_service.lock_session()
     session.clear()
     login_user(user, remember=False)
     session.permanent = True
+    key_service.store_in_session(user, keys)
 
 
 @bp.route("/register", methods=["GET", "POST"])
@@ -40,7 +43,8 @@ def register():
         except auth_service.RegistrationError as exc:
             flash(str(exc), "danger")
         else:
-            start_session(user, form.password.data)
+            keys = key_service.generate_user_keys(user, form.password.data)
+            start_session(user, keys)
             audit.log_event(audit.LOGIN_SUCCESS, user=user, details="First login after registration")
             flash("Welcome to SecureVault! Your account and cryptographic keys are ready.", "success")
             return redirect(url_for("dashboard.home"))
@@ -64,8 +68,14 @@ def login():
             login_limiter.hit(key, cfg["LOGIN_RATE_WINDOW_SECONDS"])
             result = auth_service.authenticate(form.username.data, form.password.data, ip=ip)
             if result.ok:
-                start_session(result.user, form.password.data)
-                audit.log_event(audit.LOGIN_SUCCESS, user=result.user, details="Password verified (Argon2id)")
+                user = result.user
+                if user.has_keys:
+                    keys = key_service.decrypt_user_keys(user, form.password.data)
+                else:  # accounts created without keys (e.g. via CLI) get them on first login
+                    keys = key_service.generate_user_keys(user, form.password.data)
+                start_session(user, keys)
+                audit.log_event(audit.LOGIN_SUCCESS, user=user,
+                                details="Password verified (Argon2id); private keys unlocked")
                 flash(f"Signed in as {result.user.username}.", "success")
                 return redirect(safe_next(request.args.get("next"), url_for("dashboard.home")))
             flash(result.message, "danger")
@@ -76,8 +86,37 @@ def login():
 @login_required
 def logout():
     user = current_user._get_current_object()
+    key_service.lock_session()  # erase this session's keys from server memory
     audit.log_event(audit.LOGOUT, user=user)
     logout_user()
     session.clear()
     flash("You have been signed out and your vault is locked.", "info")
     return redirect(url_for("auth.login"))
+
+
+@bp.route("/unlock", methods=["GET", "POST"])
+@login_required
+def unlock():
+    """Re-derive the KEK and unlock private keys when the session vault is empty."""
+    form = UnlockForm()
+    target = safe_next(request.args.get("next"), url_for("dashboard.home"))
+    if key_service.is_unlocked(current_user):
+        return redirect(target)
+    if form.validate_on_submit():
+        user = current_user._get_current_object()
+        ip = request.remote_addr or "unknown"
+        cfg = current_app.config
+        key = f"unlock:{ip}"
+        if login_limiter.is_limited(key, cfg["LOGIN_RATE_LIMIT"], cfg["LOGIN_RATE_WINDOW_SECONDS"]):
+            abort(429)
+        login_limiter.hit(key, cfg["LOGIN_RATE_WINDOW_SECONDS"])
+        from ..security.passwords import verify_password
+        if verify_password(user.password_hash, form.password.data):
+            key_service.unlock_session(user, form.password.data)
+            audit.log_event(audit.VAULT_UNLOCK, user=user, details="Private keys unlocked for session")
+            flash("Vault unlocked.", "success")
+            return redirect(target)
+        audit.log_event(audit.LOGIN_FAILED, status="failure", severity="warning", user=user,
+                        details="Wrong password on vault unlock")
+        flash("Incorrect password.", "danger")
+    return render_template("auth/unlock.html", form=form)

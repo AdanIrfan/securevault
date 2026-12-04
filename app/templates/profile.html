@@ -1,0 +1,83 @@
+{% extends "layout_app.html" %}
+{% from "partials/forms.html" import field, password %}
+{% block title %}Profile & keys{% endblock %}
+{% block page_title %}Profile & keys{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="sv-card text-center">
+      <span class="sv-avatar mx-auto mb-3 fs-4 avatar-lg">{{ u.username[:2] | upper }}</span>
+      <h5 class="mb-0">{{ u.full_name or u.username }}</h5>
+      <div class="text-muted small mb-3">@{{ u.username }} · {{ u.email }}</div>
+      <div class="d-flex justify-content-center gap-2 mb-3">
+        <span class="badge-soft {{ 'violet' if u.is_admin else 'info' }}"><i class="bi bi-person-badge me-1"></i>{{ u.role | title }}</span>
+        <span class="badge-soft {{ 'ok' if unlocked else 'warn' }}"><i class="bi {{ 'bi-unlock' if unlocked else 'bi-lock' }} me-1"></i>Vault {{ 'unlocked' if unlocked else 'locked' }}</span>
+      </div>
+      <dl class="kv text-start small mb-0">
+        <dt>Member since</dt><dd>{{ u.created_at | dt('%d %b %Y') }}</dd>
+        <dt>Last login</dt><dd>{{ u.last_login_at | dt }}</dd>
+        <dt>Last login IP</dt><dd class="mono">{{ u.last_login_ip or '—' }}</dd>
+        <dt>Password changed</dt><dd>{{ u.password_changed_at | dt }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-key-fill text-violet"></i> Cryptographic identity</div>
+      <div class="sv-card-sub">Two RSA key pairs (key separation): one wraps file keys, one signs files. Private keys are stored only in encrypted form.</div>
+      <div class="row g-3">
+        {% for kind, label, icon, fp, use in [
+          ('encryption', 'Encryption key', 'bi-lock', u.enc_key_fingerprint, 'RSA-OAEP · SHA-256 — wraps per-file AES keys'),
+          ('signing', 'Signing key', 'bi-pen', u.sign_key_fingerprint, 'RSA-PSS · SHA-256 — signs files you own')] %}
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border h-100">
+            <div class="d-flex align-items-center gap-2 mb-2"><i class="bi {{ icon }} text-cyan"></i><strong>{{ label }}</strong><span class="badge-soft neutral ms-auto">RSA-{{ u.key_size or '—' }}</span></div>
+            <div class="small text-muted mb-2">{{ use }}</div>
+            <div class="small-caps">SHA-256 fingerprint</div>
+            <div class="mono small break-all text-cyan mb-3">{{ fp or 'not generated' }}</div>
+            {% if fp %}<a class="btn btn-outline-light btn-sm" href="{{ url_for('profile.public_key', kind=kind) }}"><i class="bi bi-download me-1"></i>Public key (.pem)</a>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <dl class="kv small mt-3 mb-0">
+        <dt>Private key protection</dt><dd>AES-256-GCM, KEK = Argon2id(password, 128-bit salt)</dd>
+        <dt>KDF parameters</dt><dd class="mono">{{ u.kdf_params or '—' }}</dd>
+        <dt>Keys created</dt><dd>{{ u.keys_created_at | dt }}</dd>
+        <dt>Recovery</dt><dd class="text-amber">Admins cannot recover your private keys. Forgetting your password means losing access to your encrypted files.</dd>
+      </dl>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="sv-card h-100">
+          <div class="sv-card-title"><i class="bi bi-person-gear text-blue"></i> Account details</div>
+          <div class="sv-card-sub">Username cannot be changed (it is bound into audit records).</div>
+          <form method="post" action="{{ url_for('profile.index') }}" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="mb-3"><label class="form-label">Username</label><input class="form-control" value="{{ u.username }}" readonly></div>
+            {{ field(form.full_name, icon='bi-person-vcard') }}
+            {{ field(form.email, icon='bi-envelope', autocomplete='email') }}
+            {{ form.submit(class="btn btn-primary") }}
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sv-card h-100">
+          <div class="sv-card-title"><i class="bi bi-shield-lock text-amber"></i> Change password</div>
+          <div class="sv-card-sub">Your private keys are re-encrypted with a key derived from the new password.</div>
+          <form method="post" action="{{ url_for('profile.change_password') }}" novalidate data-loading="Re-encrypting keys…">
+            {{ pw_form.hidden_tag() }}
+            {{ password(pw_form.current_password) }}
+            {{ password(pw_form.new_password, autocomplete='new-password', strength=True) }}
+            {{ password(pw_form.confirm, autocomplete='new-password') }}
+            <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-repeat me-1"></i>Change password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -45,3 +45,28 @@ class LoginForm(FlaskForm):
     username = StringField("Username or email", validators=[DataRequired(), Length(max=254)])
     password = PasswordField("Password", validators=[DataRequired(), Length(max=MAX_LENGTH)])
     submit = SubmitField("Sign in")
+
+
+class UnlockForm(FlaskForm):
+    password = PasswordField("Password", validators=[DataRequired(), Length(max=MAX_LENGTH)])
+    submit = SubmitField("Unlock vault")
+
+
+class ProfileForm(FlaskForm):
+    full_name = StringField("Full name", validators=[Optional(), Length(max=80)])
+    email = StringField("Email", validators=[
+        DataRequired(), Length(max=254), Regexp(EMAIL_RE, message="Enter a valid email address.")])
+    submit = SubmitField("Save changes")
+
+
+class ChangePasswordForm(FlaskForm):
+    current_password = PasswordField("Current password", validators=[DataRequired(), Length(max=MAX_LENGTH)])
+    new_password = PasswordField("New password", validators=[
+        DataRequired(), Length(max=MAX_LENGTH), StrongPassword(username_field=None)])
+    confirm = PasswordField("Confirm new password", validators=[
+        DataRequired(), EqualTo("new_password", message="Passwords do not match.")])
+    submit = SubmitField("Change password")
+
+    def __init__(self, username: str = "", *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._username = username
