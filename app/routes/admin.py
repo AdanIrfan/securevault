@@ -4,13 +4,20 @@ from flask_login import current_user, login_required
 
 from ..models.user import ROLES
 from ..security.decorators import admin_required
-from ..services import admin_service
+from ..services import admin_service, audit_service, stats_service
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 def _me():
     return current_user._get_current_object()
+
+
+@bp.route("/")
+@login_required
+@admin_required
+def dashboard():
+    return render_template("admin/dashboard.html", s=stats_service.admin_dashboard(), meta=audit_service.event_meta)
 
 
 @bp.route("/users")

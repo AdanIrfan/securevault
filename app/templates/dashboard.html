@@ -1,9 +1,79 @@
 {% extends "layout_app.html" %}
+{% from "partials/ui.html" import stat, event_row, file_icon, verify_badge, empty %}
 {% block title %}Dashboard{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
-<div class="sv-card">
-  <div class="sv-card-title"><i class="bi bi-person-check text-cyan"></i> Signed in as {{ current_user.username }}</div>
-  <p class="sv-card-sub mb-0">Last login: {{ current_user.last_login_at | dt }} · Role: {{ current_user.role }}</p>
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+  <div>
+    <h3 class="mb-1">Welcome back, {{ current_user.full_name or current_user.username }}</h3>
+    <div class="text-muted small">Last sign-in {{ current_user.last_login_at | dt }} · your private keys are unlocked for this session</div>
+  </div>
+  <div class="ms-auto d-flex gap-2">
+    <a href="{{ url_for('files.upload') }}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Upload</a>
+    <a href="{{ url_for('integrity.index') }}" class="btn btn-outline-light"><i class="bi bi-fingerprint me-1"></i>Verify files</a>
+  </div>
 </div>
+
+<div class="row g-3 mb-4">
+  {{ stat(s.owned_files, 'Encrypted files', 'bi-lock-fill', 'tone-blue', s.storage_bytes | filesize, url_for('files.my_files')) }}
+  {{ stat(s.shared_by_me, 'Active shares by me', 'bi-share', 'tone-violet', None, url_for('sharing.shared_with_me', tab='by-me')) }}
+  {{ stat(s.shared_with_me, 'Shared with me', 'bi-people', 'tone-cyan', None, url_for('sharing.shared_with_me')) }}
+  {{ stat(s.signed_files, 'Files signed', 'bi-patch-check', 'tone-green', None, url_for('signatures.index')) }}
+  {{ stat(s.integrity_failures, 'Integrity failures', 'bi-exclamation-octagon', 'tone-red' if s.integrity_failures else 'tone-green', 'all time', url_for('logs.index', event='integrity_failed')) }}
+  {{ stat(s.failed_logins, 'Failed logins on my account', 'bi-shield-exclamation', 'tone-amber' if s.failed_logins else 'tone-green', '30 days', url_for('logs.index', event='login_failed')) }}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="sv-card h-100">
+      <div class="sv-card-title"><i class="bi bi-activity text-blue"></i> Your cryptographic activity</div>
+      <div class="sv-card-sub">Uploads, decryptions and verifications per day · last 14 days</div>
+      <div class="chart-box"><canvas id="activityChart" role="img" aria-label="Line chart of your daily uploads, decryptions and verifications over the last 14 days"></canvas></div>
+      <details class="mt-2 small"><summary class="text-dim">Show data table</summary>
+        <div class="table-responsive mt-2"><table class="table table-sm">
+          <thead><tr><th>Day</th>{% for name in s.chart.series %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for label in s.chart.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for name, vals in s.chart.series.items() %}<td>{{ vals[i] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div></details>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="sv-card h-100">
+      <div class="sv-card-title"><i class="bi bi-pie-chart text-cyan"></i> Your files by type</div>
+      <div class="sv-card-sub">Count of files you own</div>
+      {% if s.chart.types %}
+      <div class="chart-box sm"><canvas id="typesChart" role="img" aria-label="Bar chart of your files by type"></canvas></div>
+      {% else %}{{ empty('bi-bar-chart', 'No files yet', 'Upload a file to see this chart.') }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="sv-card h-100">
+      <div class="d-flex align-items-center mb-2"><div class="sv-card-title mb-0"><i class="bi bi-clock-history text-violet"></i> Recent files</div>
+        <a class="ms-auto small" href="{{ url_for('files.my_files') }}">View all</a></div>
+      {% if s.recent_files %}
+        {% for f in s.recent_files %}
+        <a href="{{ url_for('files.detail', public_id=f.public_id) }}" class="event-row text-reset">
+          {{ file_icon(f.extension) }}
+          <div class="min-w-0 flex-grow-1"><div class="text-white small fw-650 truncate">{{ f.original_filename }}</div><div class="small text-dim">{{ f.size_bytes | filesize }} · {{ f.created_at | dt('%d %b %H:%M') }}</div></div>
+          {{ verify_badge(f) }}
+        </a>
+        {% endfor %}
+      {% else %}{{ empty('bi-cloud-arrow-up', 'No files yet', 'Your encrypted files will appear here.', url_for('files.upload'), 'Upload a file') }}{% endif %}
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="sv-card h-100">
+      <div class="d-flex align-items-center mb-2"><div class="sv-card-title mb-0"><i class="bi bi-journal-text text-cyan"></i> Recent security events</div>
+        <a class="ms-auto small" href="{{ url_for('logs.index') }}">Full log</a></div>
+      {% for e in s.recent %}{{ event_row(e, meta) }}{% else %}<p class="text-muted small mb-0">No activity yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+<script type="application/json" id="chart-data">{{ s.chart | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 {% endblock %}

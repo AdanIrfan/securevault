@@ -35,3 +35,32 @@
   <button type="submit" class="{{ cls }}"><i class="bi {{ icon }} me-1"></i>{{ label }}</button>
 </form>
 {%- endmacro %}
+
+{% macro stat(value, label, icon, tone, sub=None, href=None) -%}
+{%- set inner -%}
+    <div class="d-flex align-items-start justify-content-between">
+      <span class="stat-icon {{ tone }}"><i class="bi {{ icon }}"></i></span>
+      {% if sub %}<small class="text-dim text-end">{{ sub }}</small>{% endif %}
+    </div>
+    <div class="stat-value">{{ value }}</div>
+    <div class="stat-label">{{ label }}</div>
+{%- endset -%}
+<div class="col-6 col-lg-4 col-xxl">
+  {% if href %}<a href="{{ href }}" class="sv-card stat-card hoverable d-block h-100 text-reset">{{ inner }}</a>
+  {% else %}<div class="sv-card stat-card h-100">{{ inner }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro event_row(e, meta, show_user=False) -%}
+{%- set label, icon, tone = meta(e.event_type) -%}
+<div class="event-row">
+  <span class="event-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></span>
+  <div class="min-w-0 flex-grow-1">
+    <div class="d-flex gap-2 align-items-center"><span class="text-white small fw-650">{{ label }}</span>
+      {% if e.status == 'failure' %}<span class="badge-soft bad">failed</span>{% endif %}
+      {% if show_user %}<small class="text-dim">· {{ e.username or 'anonymous' }}</small>{% endif %}
+      <small class="text-dim ms-auto text-nowrap">{{ e.timestamp | dt('%d %b %H:%M') }}</small></div>
+    <div class="small text-muted truncate">{{ e.details or '—' }}</div>
+  </div>
+</div>
+{%- endmacro %}

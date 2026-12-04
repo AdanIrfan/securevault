@@ -1,0 +1,70 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import stat, event_row, empty %}
+{% block title %}Admin overview{% endblock %}
+{% block page_title %}Security operations overview{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {{ stat(s.users, 'Registered users', 'bi-people-fill', 'tone-blue', s.active_users ~ ' active · ' ~ s.admins ~ ' admin', url_for('admin.users')) }}
+  {{ stat(s.files, 'Uploaded files', 'bi-files', 'tone-cyan', s.storage_bytes | filesize, url_for('admin.files')) }}
+  {{ stat(s.encrypted_files, 'Encrypted files', 'bi-lock-fill', 'tone-green', 'AES-256-GCM') }}
+  {{ stat(s.shared_files, 'Shared files', 'bi-share-fill', 'tone-violet', s.active_shares ~ ' active grants') }}
+</div>
+<div class="row g-3 mb-4">
+  {{ stat(s.login_success, 'Successful logins', 'bi-box-arrow-in-right', 'tone-green', 'all time', url_for('logs.index', event='login_success')) }}
+  {{ stat(s.login_failed, 'Failed logins', 'bi-shield-exclamation', 'tone-amber', s.locked_users ~ ' locked now', url_for('logs.index', event='login_failed')) }}
+  {{ stat(s.integrity_failures, 'Integrity failures', 'bi-exclamation-octagon', 'tone-red' if s.integrity_failures else 'tone-green', s.signature_failures ~ ' bad signatures', url_for('logs.index', event='integrity_failed')) }}
+  {{ stat(s.unauthorized, 'Unauthorized attempts', 'bi-shield-x', 'tone-red' if s.unauthorized else 'tone-green', s.events_total ~ ' events logged', url_for('logs.index', event='unauthorized_access')) }}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <div class="sv-card h-100">
+      <div class="sv-card-title"><i class="bi bi-graph-up text-blue"></i> Login attempts</div>
+      <div class="sv-card-sub">Successful vs failed/blocked sign-ins per day · last 14 days</div>
+      <div class="chart-box"><canvas id="loginChart" role="img" aria-label="Line chart of successful and failed logins per day for 14 days"></canvas></div>
+      <details class="mt-2 small"><summary class="text-dim">Show data table</summary>
+        <div class="table-responsive mt-2"><table class="table table-sm">
+          <thead><tr><th>Day</th>{% for name in s.chart.logins %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for label in s.chart.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for name, vals in s.chart.logins.items() %}<td>{{ vals[i] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div></details>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="sv-card h-100">
+      <div class="sv-card-title"><i class="bi bi-bar-chart text-cyan"></i> Most frequent security events</div>
+      <div class="sv-card-sub">Top event types · last 30 days</div>
+      {% if s.chart.events %}<div class="chart-box"><canvas id="eventsChart" role="img" aria-label="Bar chart of most frequent security event types"></canvas></div>
+      {% else %}{{ empty('bi-bar-chart', 'No events', 'Events appear as users interact with the system.') }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-bell text-red"></i> Alerts</div>
+      <div class="sv-card-sub">Latest warning and critical events</div>
+      {% for e in s.alerts %}{{ event_row(e, meta, show_user=True) }}{% else %}<p class="small text-muted mb-0"><i class="bi bi-check-circle text-green me-1"></i>No warnings or critical events.</p>{% endfor %}
+    </div>
+    <div class="sv-card">
+      <div class="sv-card-title"><i class="bi bi-person-exclamation text-amber"></i> Most failed logins (30 days)</div>
+      {% if s.failed_users %}
+      <table class="table table-sm small mt-2"><thead><tr><th>Username tried</th><th class="text-end">Failures</th></tr></thead>
+        <tbody>{% for name, n in s.failed_users %}<tr><td>{{ name or '—' }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</tbody></table>
+      {% else %}<p class="small text-muted mb-0 mt-2">No failed logins.</p>{% endif %}
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="sv-card h-100">
+      <div class="d-flex align-items-center mb-2"><div class="sv-card-title mb-0"><i class="bi bi-broadcast text-cyan"></i> Live security feed</div>
+        <a class="ms-auto small" href="{{ url_for('logs.index') }}">Open audit trail</a></div>
+      {% for e in s.recent %}{{ event_row(e, meta, show_user=True) }}{% else %}<p class="small text-muted">No events yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+<script type="application/json" id="chart-data">{{ s.chart | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
