@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- SecureVault ---
+# Encrypted file blobs and runtime data are never committed
+storage/*
+!storage/.gitkeep
+instance/
+*.pem
+*.key
+.pytest_cache/

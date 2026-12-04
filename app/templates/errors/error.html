@@ -1,0 +1,19 @@
+{% extends "layout_public.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-wrap pt-0" >
+    <div class="sv-card auth-card text-center p-5">
+      <div class="empty-state p-0">
+        <div class="icon {% if code in (403, 429) %}tone-red{% elif code == 404 %}tone-blue{% else %}tone-amber{% endif %}">
+          <i class="bi {% if code == 403 %}bi-shield-x{% elif code == 404 %}bi-compass{% elif code == 413 %}bi-file-earmark-x{% elif code == 429 %}bi-hourglass-split{% else %}bi-exclamation-triangle{% endif %}"></i>
+        </div>
+        <div class="small-caps mb-1">Error {{ code }}</div>
+        <h3 class="mb-2">{{ title }}</h3>
+        <p class="text-muted mb-4">{{ message }}</p>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary"><i class="bi bi-house me-1"></i> Back to safety</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<nav class="public-nav">
+  <div class="container d-flex align-items-center">
+    <a class="sv-brand p-0" href="{{ url_for('main.index') }}"><span class="sv-logo"><i class="bi bi-shield-lock-fill"></i></span>SecureVault</a>
+    <div class="ms-auto d-flex gap-2">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-sm">Open dashboard</a>
+      {% else %}
+        {% if has_endpoint('auth.login') %}<a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-sm">Sign in</a>{% endif %}
+        {% if has_endpoint('auth.register') %}<a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Create account</a>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</nav>
+{% block content %}{% endblock %}
+{% endblock %}

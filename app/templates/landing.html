@@ -1,0 +1,72 @@
+{% extends "layout_public.html" %}
+{% block title %}Secure file storage & sharing{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="eyebrow mb-4"><i class="bi bi-shield-check"></i> Information Security project</span>
+        <h1 class="mt-3 mb-4">Store and share files with <span class="gradient-text">real cryptography</span>, not promises.</h1>
+        <p class="hero-lead mb-4">SecureVault encrypts every file with its own AES-256-GCM key, wraps those keys per recipient with RSA-OAEP,
+          signs files with RSA-PSS, and verifies integrity with SHA-256. Every security event lands in a tamper-evident audit log.</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if has_endpoint('auth.register') %}<a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-4"><i class="bi bi-person-plus me-2"></i>Create your vault</a>{% endif %}
+          {% if has_endpoint('auth.login') %}<a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">Sign in</a>{% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-4 mt-5 small text-muted">
+          <span><i class="bi bi-check2-circle text-green me-1"></i>Per-file 256-bit keys</span>
+          <span><i class="bi bi-check2-circle text-green me-1"></i>Password-protected private keys</span>
+          <span><i class="bi bi-check2-circle text-green me-1"></i>Backend-enforced access control</span>
+        </div>
+      </div>
+      <div class="col-lg-6 hero-visual">
+        <div class="terminal">
+          <div class="terminal-head"><span></span><span></span><span></span></div>
+          <div class="terminal-body">
+            <div><span class="k">$</span> upload <span class="g">quarterly-report.pdf</span></div>
+            <div>&nbsp; sha256 &nbsp;&nbsp;= <span class="v">9f2c…a71e</span></div>
+            <div>&nbsp; dek &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <span class="v">os.urandom(32)</span> <span class="text-dim"># AES-256</span></div>
+            <div>&nbsp; nonce &nbsp;&nbsp;&nbsp;= <span class="v">96-bit random</span></div>
+            <div>&nbsp; cipher &nbsp;&nbsp;= <span class="k">AES-GCM</span>(dek).encrypt(nonce, file, aad)</div>
+            <div>&nbsp; wrapped &nbsp;= <span class="k">RSA-OAEP-SHA256</span>(owner.pub, dek)</div>
+            <div class="mt-2"><span class="k">$</span> share <span class="g">--with bob --perm download</span></div>
+            <div>&nbsp; wrapped<sub>bob</sub> = <span class="k">RSA-OAEP</span>(bob.pub, unwrap(alice.priv))</div>
+            <div class="mt-2"><span class="k">$</span> sign <span class="g">--alg RSA-PSS-SHA256</span></div>
+            <div>&nbsp; <span class="g">✔ signature valid</span> · <span class="g">✔ integrity intact</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="glow-line mb-5"></div>
+    <div class="text-center mb-5">
+      <div class="small-caps mb-2">Security architecture</div>
+      <h2 class="section-title">Confidentiality · Integrity · Access control</h2>
+    </div>
+    <div class="row g-4">
+      {% set features = [
+        ('bi-lock-fill', 'tone-blue', 'AES-256-GCM encryption', 'Each file gets a unique random key and nonce. Authenticated encryption means any change to the ciphertext is detected on decryption.'),
+        ('bi-key-fill', 'tone-cyan', 'RSA-OAEP key wrapping', 'File keys are never stored in plaintext. Each authorized user receives their own copy, wrapped with their RSA-3072 public key.'),
+        ('bi-fingerprint', 'tone-green', 'SHA-256 integrity', 'The original file\'s hash is stored at upload and recomputed after every decryption to prove the file was not modified.'),
+        ('bi-patch-check-fill', 'tone-violet', 'RSA-PSS signatures', 'Owners sign files with a dedicated signing key. Anyone with access can verify authenticity and non-repudiation.'),
+        ('bi-people-fill', 'tone-amber', 'Secure sharing & RBAC', 'Share with view or download permission, revoke at any time. Every permission is enforced on the server.'),
+        ('bi-journal-check', 'tone-red', 'Tamper-evident audit log', 'Security events are hash-chained and append-only, so silent edits or deletions can be detected.'),
+      ] %}
+      {% for icon, tone, title, text in features %}
+      <div class="col-md-6 col-lg-4">
+        <div class="sv-card hoverable feature-card">
+          <div class="stat-icon {{ tone }}"><i class="bi {{ icon }}"></i></div>
+          <h5 class="mb-2">{{ title }}</h5>
+          <p>{{ text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="text-center text-dim small mt-5 mb-0">Educational project demonstrating applied cryptography. It has not been independently security-audited and is not intended for production use.</p>
+  </div>
+</section>
+{% endblock %}
