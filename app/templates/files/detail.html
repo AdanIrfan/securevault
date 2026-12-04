@@ -68,18 +68,18 @@
         <span class="step"><i class="bi bi-fingerprint"></i>SHA-256 match</span>
       </div>
       <div class="row g-3">
-        <div class="col-lg-6">
+        <div class="col-12">
           <div class="d-flex justify-content-between small mb-1"><span class="small-caps">Stored ciphertext · {{ inspector.cipher_size }} B</span><span class="text-violet">entropy {{ inspector.cipher_entropy }} bits/byte</span></div>
           <div class="hexdump cipher">{{ inspector.cipher_hex }}</div>
         </div>
-        <div class="col-lg-6">
+        <div class="col-12">
           <div class="d-flex justify-content-between small mb-1"><span class="small-caps">Decrypted plaintext · {{ inspector.plain_size }} B</span><span class="text-green">entropy {{ inspector.plain_entropy }} bits/byte</span></div>
           <div class="hexdump plain">{{ inspector.plain_hex }}</div>
         </div>
       </div>
       {% if inspector.text_preview %}
       <div class="small-caps mt-3 mb-1">Plaintext preview</div>
-      <div class="hexdump">{{ inspector.text_preview }}</div>
+      <div class="hexdump wrap">{{ inspector.text_preview }}</div>
       {% endif %}
       <dl class="kv small mt-3 mb-0">
         <dt>GCM auth tag</dt><dd class="mono break-all">{{ inspector.tag_hex }}</dd>

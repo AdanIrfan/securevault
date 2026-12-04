@@ -41,24 +41,23 @@
     },
   };
 
-  function lineChart(canvasId, labels, seriesObj) {
+  function lineChart(canvasId, labels, seriesList) {
     const el = document.getElementById(canvasId);
     if (!el) return;
-    const names = Object.keys(seriesObj);
     new Chart(el, {
       type: "line",
       data: {
         labels,
-        datasets: names.map((name, i) => ({
-          label: name, data: seriesObj[name], borderColor: SERIES[i], backgroundColor: SERIES[i],
-          borderWidth: 2, tension: 0.3, pointRadius: 0, pointHoverRadius: 5,
+        datasets: seriesList.map((s, i) => ({
+          label: s.name, data: s.data, borderColor: SERIES[i], backgroundColor: SERIES[i],
+          borderWidth: 2, cubicInterpolationMode: "monotone", pointRadius: 0, pointHoverRadius: 5,
           pointHoverBorderColor: SURFACE, pointHoverBorderWidth: 2,
         })),
       },
       options: {
         responsive: true, maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
-        plugins: { legend: { display: names.length > 1, position: "top", align: "end" } },
+        plugins: { legend: { display: seriesList.length > 1, position: "top", align: "end" } },
         scales: axes(),
       },
       plugins: [crosshair],

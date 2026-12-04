@@ -188,7 +188,7 @@ code { color: var(--sv-cyan); font-size: 0.85em; }
 .file-icon { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 1.05rem; flex-shrink: 0; }
 
 /* ---------- Badges / status ---------- */
-.badge-soft { font-weight: 600; font-size: 0.72rem; padding: 0.35em 0.65em; border-radius: 999px; border: 1px solid transparent; }
+.badge-soft { white-space: nowrap; display: inline-block; font-weight: 600; font-size: 0.72rem; padding: 0.35em 0.65em; border-radius: 999px; border: 1px solid transparent; }
 .badge-soft.ok { background: rgba(52, 211, 153, 0.12); color: var(--sv-green); border-color: rgba(52, 211, 153, 0.25); }
 .badge-soft.warn { background: rgba(251, 191, 36, 0.12); color: var(--sv-amber); border-color: rgba(251, 191, 36, 0.25); }
 .badge-soft.bad { background: rgba(248, 113, 113, 0.12); color: var(--sv-red); border-color: rgba(248, 113, 113, 0.25); }
@@ -272,7 +272,7 @@ code { color: var(--sv-cyan); font-size: 0.85em; }
 .hexdump {
   font-family: var(--sv-mono); font-size: 0.76rem; line-height: 1.6;
   background: #050a16; border: 1px solid var(--sv-border); border-radius: 10px;
-  padding: 0.85rem 1rem; color: #9fb3dd; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto;
+  padding: 0.85rem 1rem; color: #9fb3dd; white-space: pre; max-height: 260px; overflow: auto;
 }
 .hexdump.cipher { color: #f0abfc; }
 .hexdump.plain { color: #86efac; }
@@ -349,3 +349,5 @@ code { color: var(--sv-cyan); font-size: 0.85em; }
 .min-w-0 { min-width: 0; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sv-avatar.avatar-lg { width: 72px; height: 72px; }
+.hexdump.wrap { white-space: pre-wrap; word-break: break-word; }
+.form-select { padding-right: 2.25rem; } .form-select-sm { padding-top: 0.35rem; padding-bottom: 0.35rem; padding-left: 0.65rem; padding-right: 2rem; font-size: 0.85rem; }

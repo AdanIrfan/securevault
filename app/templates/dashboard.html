@@ -31,8 +31,8 @@
       <div class="chart-box"><canvas id="activityChart" role="img" aria-label="Line chart of your daily uploads, decryptions and verifications over the last 14 days"></canvas></div>
       <details class="mt-2 small"><summary class="text-dim">Show data table</summary>
         <div class="table-responsive mt-2"><table class="table table-sm">
-          <thead><tr><th>Day</th>{% for name in s.chart.series %}<th>{{ name }}</th>{% endfor %}</tr></thead>
-          <tbody>{% for label in s.chart.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for name, vals in s.chart.series.items() %}<td>{{ vals[i] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+          <thead><tr><th>Day</th>{% for ser in s.chart.series %}<th>{{ ser.name }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for label in s.chart.labels %}{% set i = loop.index0 %}<tr><td>{{ label }}</td>{% for ser in s.chart.series %}<td>{{ ser.data[i] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
         </table></div></details>
     </div>
   </div>

@@ -26,7 +26,7 @@ def _days(n: int):
 def _daily_series(rows, days, groups: dict[str, set[str]]):
     """rows: iterable of (timestamp, event_type) -> {series: [count per day]}"""
     index = {d: i for i, d in enumerate(days)}
-    series = {name: [0] * len(days) for name in groups}
+    series = {name: [0] * len(days) for name in groups}  # insertion order = colour order
     for ts, event_type in rows:
         i = index.get(ts.date())
         if i is None:
@@ -34,7 +34,8 @@ def _daily_series(rows, days, groups: dict[str, set[str]]):
         for name, types in groups.items():
             if event_type in types:
                 series[name][i] += 1
-    return series
+    # A list (not a dict) so JSON serialisation cannot re-sort the series and repaint them.
+    return [{"name": name, "data": values} for name, values in series.items()]
 
 
 def _event_rows(since, user_id=None, types=None):
