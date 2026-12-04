@@ -166,7 +166,7 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] Secure sharing (user search API, view/download permission, change permission, revoke deletes wrapped key, history, shared-with-me / shared-by-me page)
 - [x] RBAC: @admin_required, admin user management (activate/deactivate, clear lockout, role change, no self-modification), admin file registry (metadata only), CLI create-admin / seed-demo
 - [x] Dashboards: user (stat tiles, 14-day activity line chart, files-by-type bars, recent files/events) and admin (system stats, login success vs failed chart, top events, alerts, failed-login usernames); live DB queries in stats_service; CVD-validated palette #3b82f6/#d97706/#8b5cf6
-- [ ] Test suite
+- [x] Test suite: 88 pytest tests (crypto primitives, auth/lockout/rate limit/sessions, files/validation/storage guard, integrity, signatures, sharing/revocation/access control, RBAC, audit immutability + chain tamper detection, headers, CSRF)
 - [ ] README
 
 Known limitations: see README "Limitations" once written.
