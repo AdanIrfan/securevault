@@ -167,6 +167,22 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] RBAC: @admin_required, admin user management (activate/deactivate, clear lockout, role change, no self-modification), admin file registry (metadata only), CLI create-admin / seed-demo
 - [x] Dashboards: user (stat tiles, 14-day activity line chart, files-by-type bars, recent files/events) and admin (system stats, login success vs failed chart, top events, alerts, failed-login usernames); live DB queries in stats_service; CVD-validated palette #3b82f6/#d97706/#8b5cf6
 - [x] Test suite: 88 pytest tests (crypto primitives, auth/lockout/rate limit/sessions, files/validation/storage guard, integrity, signatures, sharing/revocation/access control, RBAC, audit immutability + chain tamper detection, headers, CSRF)
-- [ ] README
+- [x] README (architecture, security mechanisms, workflows, setup, demo guide, screenshots in docs/screenshots/)
 
-Known limitations: see README "Limitations" once written.
+**Status: feature-complete for the semester project.** All 88 tests pass; app verified in a real
+browser (no console/CSP errors, responsive at 390px).
+
+### Conventions learned during development (read before changing things)
+- Chart series are sent as ordered **lists** (`[{"name", "data"}]`), never dicts: Flask's JSON
+  provider sorts dict keys, which would reorder series and repaint their colours.
+- `.form-select` must keep right padding (arrow); `.hexdump` uses `white-space: pre`.
+- Templates gate sidebar/panel links with `has_endpoint('bp.view')` (context processor).
+- `create_app(config_name, overrides)` — tests pass `{"STORAGE_DIR": tmp_path}`.
+- `audit.log_event()` commits on its own; call it after committing the audited change.
+- When adding a file operation, authorize with `file_service.get_access(user, public_id, level)`
+  (levels `view` < `download` < `owner`) — never query `File` by id in a route.
+- Demo accounts come from `flask --app run seed-demo` (passwords listed in README/`app/cli.py`).
+
+### Known limitations / ideas
+See README "Limitations" and "Future improvements" (server-side not E2E encryption, revocation
+does not re-key, per-process rate limiter/key vault, no MFA/password reset).
