@@ -163,7 +163,7 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] AES-256-GCM upload/download, validation (allowlist, size, magic bytes), sandboxed preview, encrypted-blob export, encryption inspector (hexdump + entropy), delete
 - [x] SHA-256 integrity verification (stored file: GCM + hash; local copy compare; verify all), scripts/tamper_demo.py
 - [x] RSA-PSS digital signatures (sign/re-sign, verify stored + local copy, export .sig + PEM verifiable with OpenSSL)
-- [ ] Secure sharing / revocation
+- [x] Secure sharing (user search API, view/download permission, change permission, revoke deletes wrapped key, history, shared-with-me / shared-by-me page)
 - [ ] RBAC + admin pages
 - [ ] Dashboards with Chart.js
 - [ ] Test suite

@@ -85,8 +85,9 @@ def upload_file(owner: User, file_storage, description: str | None = None) -> Fi
 
 # ---------------------------------------------------------------- authorization
 def _active_share(file: File, user: User):
-    """Returns the user's active share of ``file`` or None (sharing not enabled yet)."""
-    return None
+    """Returns the user's active share of ``file`` or None."""
+    from . import share_service  # local import avoids a cycle
+    return share_service.active_share(file, user)
 
 
 def get_access(user: User, public_id: str, required: str = VIEW) -> Access:
@@ -112,8 +113,10 @@ def get_access(user: User, public_id: str, required: str = VIEW) -> Access:
 
 
 def accessible_files_query(user: User):
-    """Files the user can access."""
-    return db.select(File).where(File.owner_id == user.id)
+    """Files the user owns or has an active share for."""
+    from . import share_service
+    shared_ids = share_service.active_shared_file_ids_subquery(user)
+    return db.select(File).where((File.owner_id == user.id) | (File.id.in_(shared_ids)))
 
 
 # -------------------------------------------------------------------- decryption

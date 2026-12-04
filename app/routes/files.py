@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from ..extensions import db
 from ..forms import UploadForm
 from ..models.file import File
+from ..models.share import FileShare
 from ..security.decorators import vault_required
 from ..security.validators import PREVIEWABLE, UploadRejected
 from ..services import audit_service as audit
@@ -67,7 +68,12 @@ def _detail_context(access, inspector=None):
     ctx = {"access": access, "file": file, "inspector": inspector,
            "previewable": file.extension in PREVIEWABLE,
            "blob_present": storage.exists(file.storage_name),
-           "my_key": file.keys.filter_by(user_id=current_user.id).first()}
+           "my_key": file.keys.filter_by(user_id=current_user.id).first(),
+           "active_shares": [], "share_history": []}
+    if access.is_owner:
+        shares = file.shares.order_by(FileShare.created_at.desc()).all()
+        ctx["active_shares"] = [s for s in shares if s.is_active]
+        ctx["share_history"] = [s for s in shares if not s.is_active]
     return ctx
 
 

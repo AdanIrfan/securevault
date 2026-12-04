@@ -102,6 +102,7 @@
         <dt>Key copies</dt><dd>{{ file.keys.count() }} user{{ 's' if file.keys.count() != 1 }} can unwrap this file key</dd>
       </dl>
     </div>
+    {% if access.is_owner and has_endpoint('sharing.share') %}{% include "files/_sharing_panel.html" %}{% endif %}
     {% if has_endpoint('integrity.verify') %}{% include "files/_integrity_panel.html" %}{% endif %}
     {% if has_endpoint('signatures.sign') %}{% include "files/_signature_panel.html" %}{% endif %}
   </div>

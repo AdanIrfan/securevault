@@ -1,0 +1,77 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, empty, post_button %}
+{% block title %}Shared files{% endblock %}
+{% block page_title %}Shared files{% endblock %}
+{% block content %}
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link {{ 'active' if tab != 'by-me' }}" href="{{ url_for('sharing.shared_with_me') }}"><i class="bi bi-box-arrow-in-down me-1"></i>Shared with me <span class="badge-soft neutral ms-1">{{ incoming | length }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if tab == 'by-me' }}" href="{{ url_for('sharing.shared_with_me', tab='by-me') }}"><i class="bi bi-box-arrow-up me-1"></i>Shared by me <span class="badge-soft neutral ms-1">{{ outgoing | selectattr('is_active') | list | length }}</span></a></li>
+</ul>
+<div class="sv-card">
+{% if tab != 'by-me' %}
+  <div class="sv-card-title"><i class="bi bi-people text-cyan"></i> Files others shared with you</div>
+  <div class="sv-card-sub">You decrypt these with your own private key — the owner's key is never shared.</div>
+  {% if incoming %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>File</th><th>Owner</th><th>Permission</th><th>Shared</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in incoming %}
+        <tr>
+          <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('files.detail', public_id=s.file.public_id) }}">{{ file_icon(s.file.extension) }}
+            <span class="min-w-0"><span class="d-block truncate text-white">{{ s.file.original_filename }}</span><small class="text-dim">{{ s.file.size_bytes | filesize }}</small></span></a></td>
+          <td>{{ s.owner.username }}</td>
+          <td><span class="badge-soft {{ 'ok' if s.permission == 'download' else 'info' }}"><i class="bi {{ 'bi-download' if s.permission == 'download' else 'bi-eye' }} me-1"></i>{{ s.permission | title }}</span></td>
+          <td class="small text-muted">{{ s.created_at | dt }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('files.detail', public_id=s.file.public_id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-info-circle me-1"></i>Details</a>
+            {% if s.permission == 'download' %}{{ post_button(url_for('files.download', public_id=s.file.public_id), 'Download', 'bi-download', cls='btn btn-outline-light btn-sm', loading='Decrypting…', download=True) }}{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('bi-inbox', 'Nothing shared with you yet', 'When another user shares a file, their client wraps its key with your public key and it appears here.') }}
+  {% endif %}
+{% else %}
+  <div class="sv-card-title"><i class="bi bi-share text-amber"></i> Your sharing grants</div>
+  <div class="sv-card-sub">Active grants and their full history. Revoking deletes the recipient's wrapped key.</div>
+  {% if outgoing %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>File</th><th>Recipient</th><th>Permission</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in outgoing %}
+        <tr>
+          <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('files.detail', public_id=s.file.public_id) }}">{{ file_icon(s.file.extension) }}<span class="truncate text-white">{{ s.file.original_filename }}</span></a></td>
+          <td>{{ s.recipient.username }}</td>
+          <td>{% if s.is_active %}
+            <form method="post" action="{{ url_for('sharing.change_permission', share_id=s.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="shared">
+              <select class="form-select form-select-sm w-auto" name="permission" data-autosubmit aria-label="Permission">
+                {% for p in ['view', 'download'] %}<option value="{{ p }}" {{ 'selected' if s.permission == p }}>{{ p | title }}</option>{% endfor %}
+              </select>
+            </form>{% else %}<span class="text-dim">{{ s.permission | title }}</span>{% endif %}</td>
+          <td>{% if s.is_active %}<span class="badge-soft ok">Active since {{ s.created_at | dt('%d %b') }}</span>
+              {% else %}<span class="badge-soft neutral">Revoked {{ s.revoked_at | dt('%d %b %H:%M') }}</span>{% endif %}</td>
+          <td class="text-end">
+            {% if s.is_active %}
+            <form method="post" action="{{ url_for('sharing.revoke', share_id=s.id) }}" class="d-inline" data-confirm="Revoke {{ s.recipient.username }}’s access to {{ s.file.original_filename }}?" data-confirm-title="Revoke access" data-confirm-button="Revoke access" data-confirm-danger="1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="shared">
+              <button class="btn btn-danger-soft btn-sm"><i class="bi bi-person-x me-1"></i>Revoke</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty('bi-share', 'You have not shared any files', 'Open a file you own and use the Sharing panel.', url_for('files.my_files'), 'Go to My Files') }}
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}
