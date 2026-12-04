@@ -170,6 +170,16 @@ def shannon_entropy(data: bytes) -> float:
     return -sum(c / n * math.log2(c / n) for c in counts.values())
 
 
+def decode_text(data: bytes) -> str:
+    """Best-effort text decoding: UTF-8 first, then Windows-1252 (common for Excel CSVs)."""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        if exc.start >= len(data) - 3:  # multibyte character cut at the preview boundary
+            return data[:exc.start].decode("utf-8")
+        return data.decode("cp1252", errors="replace")
+
+
 def hexdump(data: bytes, length: int = 192) -> str:
     chunk = data[:length]
     lines = []
@@ -184,13 +194,14 @@ def hexdump(data: bytes, length: int = 192) -> str:
 def inspect_encryption(access: Access, user: User, keys) -> dict:
     """Side-by-side view of the stored ciphertext and the decrypted plaintext."""
     file = access.file
+    # Decrypt first: it raises IntegrityFailure (stage "storage") if the blob is missing.
+    plaintext = decrypt_file(access, user, keys, purpose="encryption inspector")
     ciphertext = storage.read_blob(file.storage_name)
     file_key = file.keys.filter_by(user_id=user.id).first()
-    plaintext = decrypt_file(access, user, keys, purpose="encryption inspector")
     sample = 65536
     text_preview = None
     if file.extension in {"txt", "md", "csv", "json", "log"}:
-        text_preview = plaintext[:600].decode("utf-8", errors="replace")
+        text_preview = decode_text(plaintext[:600])
     return {
         "cipher_hex": hexdump(ciphertext),
         "plain_hex": hexdump(plaintext),

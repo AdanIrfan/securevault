@@ -7,6 +7,7 @@ from ..models.file import File
 from ..models.share import FileShare
 from ..models.user import ROLES, User
 from ..security.key_vault import vault
+from ..security.validators import escape_like
 from . import audit_service as audit
 
 
@@ -17,8 +18,9 @@ class AdminError(ValueError):
 def list_users(q: str = "", role: str = "", status: str = ""):
     stmt = db.select(User)
     if q:
-        like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(func.lower(User.username).like(like), func.lower(User.email).like(like)))
+        like = f"%{escape_like(q.lower())}%"
+        stmt = stmt.where(or_(func.lower(User.username).like(like, escape="\\"),
+                              func.lower(User.email).like(like, escape="\\")))
     if role in ROLES:
         stmt = stmt.where(User.role == role)
     if status == "active":
@@ -76,7 +78,8 @@ def all_files(q: str = ""):
     stmt = db.select(File)
     if q:
         stmt = stmt.join(User, File.owner_id == User.id).where(
-            or_(File.original_filename.ilike(f"%{q}%"), User.username.ilike(f"%{q}%")))
+            or_(File.original_filename.ilike(f"%{escape_like(q)}%", escape="\\"),
+                User.username.ilike(f"%{escape_like(q)}%", escape="\\")))
     files = db.session.execute(stmt.order_by(File.created_at.desc())).scalars().all()
     share_counts = dict(db.session.execute(
         db.select(FileShare.file_id, func.count(FileShare.id)).where(FileShare.revoked_at.is_(None))

@@ -53,6 +53,22 @@ def register_user(username: str, email: str, password: str, full_name: str | Non
     return user
 
 
+def record_failed_password(user: User, details: str) -> bool:
+    """Count a wrong password (login or vault unlock). Returns True if the account is now locked."""
+    user.failed_login_count = (user.failed_login_count or 0) + 1
+    max_failed = current_app.config["MAX_FAILED_LOGINS"]
+    locked_now = user.failed_login_count >= max_failed
+    if locked_now:
+        user.locked_until = utcnow() + timedelta(minutes=current_app.config["LOCKOUT_MINUTES"])
+        user.failed_login_count = 0
+    db.session.commit()
+    audit.log_event(audit.LOGIN_FAILED, status="failure", severity="warning", user=user, details=details)
+    if locked_now:
+        audit.log_event(audit.ACCOUNT_LOCKED, status="failure", severity="critical", user=user,
+                        details=f"Locked for {current_app.config['LOCKOUT_MINUTES']} min after {max_failed} failures")
+    return locked_now
+
+
 def authenticate(identifier: str, password: str, ip: str | None = None) -> AuthResult:
     """Verify credentials, applying per-account lockout. Logs every outcome."""
     user = find_user(identifier)
@@ -70,18 +86,7 @@ def authenticate(identifier: str, password: str, ip: str | None = None) -> AuthR
                           message=f"Too many failed attempts. Try again in about {minutes} minute(s).")
 
     if not passwords.verify_password(user.password_hash, password):
-        user.failed_login_count = (user.failed_login_count or 0) + 1
-        max_failed = current_app.config["MAX_FAILED_LOGINS"]
-        locked_now = user.failed_login_count >= max_failed
-        if locked_now:
-            user.locked_until = utcnow() + timedelta(minutes=current_app.config["LOCKOUT_MINUTES"])
-            user.failed_login_count = 0
-        db.session.commit()
-        audit.log_event(audit.LOGIN_FAILED, status="failure", severity="warning", user=user,
-                        details="Wrong password")
-        if locked_now:
-            audit.log_event(audit.ACCOUNT_LOCKED, status="failure", severity="critical", user=user,
-                            details=f"Locked for {current_app.config['LOCKOUT_MINUTES']} min after {max_failed} failures")
+        if record_failed_password(user, "Wrong password"):
             return AuthResult(False, user=user, locked=True,
                               message="Too many failed attempts. The account is temporarily locked.")
         return AuthResult(False, user=user, message=GENERIC_FAILURE)

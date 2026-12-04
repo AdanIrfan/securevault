@@ -10,6 +10,7 @@ from ..extensions import db
 from ..models.audit import AuditLog
 from ..models.base import utcnow
 from ..security.decorators import admin_required
+from ..security.validators import escape_like
 from ..services import audit_service as audit
 
 bp = Blueprint("logs", __name__, url_prefix="/logs")
@@ -34,7 +35,7 @@ def _filtered():
         stmt = stmt.where(AuditLog.severity == severity)
     user_q = (request.args.get("user") or "").strip()[:64]
     if user_q and me.is_admin:
-        stmt = stmt.where(AuditLog.username.ilike(f"%{user_q}%"))
+        stmt = stmt.where(AuditLog.username.ilike(f"%{escape_like(user_q)}%", escape="\\"))
     rng = request.args.get("range", "")
     if rng in RANGES:
         stmt = stmt.where(AuditLog.timestamp >= utcnow() - timedelta(days=RANGES[rng]))

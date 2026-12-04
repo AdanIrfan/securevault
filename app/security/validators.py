@@ -1,9 +1,8 @@
 """Upload validation: allowlisted types, size limits, content sniffing, safe names."""
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-
-from werkzeug.utils import secure_filename
 
 MIME_TYPES = {
     "txt": "text/plain", "md": "text/markdown", "csv": "text/csv", "json": "application/json",
@@ -47,21 +46,38 @@ def _magic_ok(ext: str, data: bytes) -> bool:
     if ext in ZIP_TYPES:
         return data.startswith(b"PK\x03\x04")
     if ext in TEXT_TYPES:
-        if b"\x00" in data[:8192]:
+        # Text may be UTF-8 or a legacy 8-bit encoding (e.g. Excel's Windows-1252 CSV
+        # exports), so we only reject content that is clearly binary.
+        head = data[:8192]
+        if b"\x00" in head:
             return False
-        try:
-            data[:65536].decode("utf-8")
-        except UnicodeDecodeError as exc:
-            # tolerate a multibyte character cut at the 64 KB boundary
-            return exc.start >= 65536 - 4
-        return True
+        control = sum(1 for b in head if b < 32 and b not in (9, 10, 12, 13, 27))
+        return control <= len(head) * 0.01
     return False
 
 
+_UNSAFE_CHARS = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
+
+
 def safe_display_name(name: str) -> str:
-    """Sanitise a filename: no path components, no control chars, bounded length."""
-    cleaned = secure_filename(Path(name or "").name)
-    return cleaned[:200]
+    """Sanitise a filename for display and download.
+
+    Unicode letters are kept (so Urdu/Arabic/accented names survive), but any path
+    component, control character and characters reserved on common filesystems are
+    removed. The name is only ever metadata: blobs are stored under random UUIDs.
+    """
+    name = unicodedata.normalize("NFC", name or "")
+    name = re.split(r"[/\\]", name)[-1]          # drop any directory part (both separators)
+    name = _UNSAFE_CHARS.sub("", name)
+    # Remove invisible format characters such as U+202E RIGHT-TO-LEFT OVERRIDE, which
+    # can make "evil\u202etxt.exe" display as "evilexe.txt".
+    name = "".join(ch for ch in name if unicodedata.category(ch) != "Cf")
+    name = re.sub(r"\s+", " ", name).strip(" .")   # no leading dots (hidden files, '..')
+    if "." in name:
+        stem, ext = name.rsplit(".", 1)
+        stem = stem.strip(" .") or "file"
+        name = f"{stem[:190]}.{ext[:10]}"
+    return name[:200]
 
 
 def validate_upload(file_storage, allowed: set[str], max_bytes: int) -> ValidatedUpload:
@@ -95,3 +111,8 @@ def safe_storage_path(storage_dir: Path, storage_name: str) -> Path:
     if path.parent != base:
         raise ValueError("path escapes storage directory")
     return path
+
+
+def escape_like(value: str) -> str:
+    """Escape SQL LIKE wildcards so user input is matched literally (use with escape='\\')."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

@@ -9,7 +9,7 @@ from ..forms import UploadForm
 from ..models.file import File
 from ..models.share import FileShare
 from ..security.decorators import vault_required
-from ..security.validators import PREVIEWABLE, UploadRejected
+from ..security.validators import PREVIEWABLE, UploadRejected, escape_like
 from ..services import audit_service as audit
 from ..services import file_service, key_service, storage
 from ..services.errors import IntegrityFailure
@@ -34,7 +34,8 @@ def my_files():
     sort = request.args.get("sort", "newest")
     stmt = db.select(File).where(File.owner_id == current_user.id)
     if q:
-        stmt = stmt.where(File.original_filename.ilike(f"%{q}%"))  # bound parameter, not string SQL
+        # bound parameter (never string-built SQL) with LIKE wildcards escaped
+        stmt = stmt.where(File.original_filename.ilike(f"%{escape_like(q)}%", escape="\\"))
     stmt = stmt.order_by(SORTS.get(sort, SORTS["newest"]))
     files = db.session.execute(stmt).scalars().all()
     return render_template("files/my_files.html", files=files, q=q, sort=sort)
@@ -139,11 +140,23 @@ def preview(public_id):
         return redirect(url_for("files.detail", public_id=public_id))
     audit.log_event(audit.FILE_PREVIEW, user=me, target_type="file", target_id=public_id)
     # Text types are always served as text/plain so browsers never interpret markup.
-    mimetype = "text/plain; charset=utf-8" if file.mime_type.startswith("text/") or file.extension == "json" else file.mime_type
+    if file.mime_type.startswith("text/") or file.extension == "json":
+        try:
+            data.decode("utf-8")
+            mimetype = "text/plain; charset=utf-8"
+        except UnicodeDecodeError:
+            mimetype = "text/plain; charset=windows-1252"  # legacy (e.g. Excel) text files
+    else:
+        mimetype = file.mime_type
     resp = Response(data, mimetype=mimetype)
     resp.headers["Content-Disposition"] = "inline"
-    # Sandbox: even if content were malicious it cannot run scripts or reach the app origin.
-    resp.headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+    if file.extension == "pdf":
+        # Browsers' built-in PDF viewers refuse to run inside a CSP sandbox, so PDFs get
+        # a lock-down policy instead: no network access, no framing by other sites.
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; object-src 'self'; frame-ancestors 'none'"
+    else:
+        # Sandbox: even if content were malicious it cannot run scripts or reach the app origin.
+        resp.headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -153,7 +166,13 @@ def preview(public_id):
 def download_encrypted(public_id):
     """Owner-only: download the raw ciphertext blob to show what is stored on disk."""
     access = get_access_or_abort(public_id, file_service.OWNER)
-    blob = storage.read_blob(access.file.storage_name)
+    try:
+        blob = storage.read_blob(access.file.storage_name)
+    except FileNotFoundError:
+        audit.log_event(audit.INTEGRITY_FAIL, status="failure", severity="critical", target_type="file",
+                        target_id=public_id, details="Encrypted blob missing from storage")
+        flash("The encrypted blob for this file is missing from storage.", "danger")
+        return redirect(url_for("files.detail", public_id=public_id))
     audit.log_event(audit.FILE_DOWNLOAD, target_type="file", target_id=public_id,
                     details="Raw encrypted blob downloaded (ciphertext only, no key)")
     return send_file(io.BytesIO(blob), mimetype="application/octet-stream", as_attachment=True,

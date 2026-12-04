@@ -1,6 +1,7 @@
 """Digital signature pages: sign, verify, verify a local copy, export."""
 import io
 import json
+import shlex
 import zipfile
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for
@@ -107,7 +108,7 @@ def export(public_id):
         "salt_length": "max", "signed_sha256": sig.signed_sha256, "signer": sig.signer.username,
         "public_key_fingerprint": sig.public_key_fingerprint, "signed_at": sig.created_at.isoformat() + "Z",
         "openssl_verify": (f"openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:-2 "
-                           f"-verify signer_public.pem -signature {name}.sig {name}"),
+                           f"-verify signer_public.pem -signature {shlex.quote(name + '.sig')} {shlex.quote(name)}"),
     }
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:

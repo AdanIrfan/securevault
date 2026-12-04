@@ -13,6 +13,7 @@ from ..models.file import FileKey
 from ..models.share import PERMISSIONS, FileShare
 from ..models.user import User
 from ..security import crypto_rsa
+from ..security.validators import escape_like
 from . import audit_service as audit
 from .errors import AccessDenied, ShareError
 
@@ -43,7 +44,7 @@ def search_users(query: str, exclude: User, limit: int = 8) -> list[User]:
     if len(q) < 2:
         return []
     # LIKE wildcards in user input are escaped; the ORM binds the value as a parameter.
-    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    escaped = escape_like(q)
     return db.session.execute(
         db.select(User).where(func.lower(User.username).like(f"{escaped}%", escape="\\"),
                               User.id != exclude.id, User.active.is_(True),

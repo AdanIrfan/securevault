@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
+from ..extensions import db
 from ..forms import LoginForm, RegisterForm, UnlockForm
 from ..security.rate_limit import login_limiter
 from ..services import audit_service as audit
@@ -94,6 +95,14 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
+def _force_logout(message: str):
+    key_service.lock_session()
+    logout_user()
+    session.clear()
+    flash(message, "danger")
+    return redirect(url_for("auth.login"))
+
+
 @bp.route("/unlock", methods=["GET", "POST"])
 @login_required
 def unlock():
@@ -111,12 +120,18 @@ def unlock():
             abort(429)
         login_limiter.hit(key, cfg["LOGIN_RATE_WINDOW_SECONDS"])
         from ..security.passwords import verify_password
+        if user.is_locked():
+            return _force_logout("Too many failed attempts. The account is temporarily locked; sign in again later.")
         if verify_password(user.password_hash, form.password.data):
+            user.failed_login_count = 0
+            db.session.commit()
             key_service.unlock_session(user, form.password.data)
             audit.log_event(audit.VAULT_UNLOCK, user=user, details="Private keys unlocked for session")
             flash("Vault unlocked.", "success")
             return redirect(target)
-        audit.log_event(audit.LOGIN_FAILED, status="failure", severity="warning", user=user,
-                        details="Wrong password on vault unlock")
+        # Wrong unlock passwords count toward the same lockout as failed logins, so a
+        # stolen session cookie cannot be used to guess the password indefinitely.
+        if auth_service.record_failed_password(user, "Wrong password on vault unlock"):
+            return _force_logout("Too many failed attempts. The account is temporarily locked.")
         flash("Incorrect password.", "danger")
     return render_template("auth/unlock.html", form=form)
