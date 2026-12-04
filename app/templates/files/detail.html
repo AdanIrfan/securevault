@@ -103,6 +103,7 @@
       </dl>
     </div>
     {% if has_endpoint('integrity.verify') %}{% include "files/_integrity_panel.html" %}{% endif %}
+    {% if has_endpoint('signatures.sign') %}{% include "files/_signature_panel.html" %}{% endif %}
   </div>
 </div>
 {% endblock %}

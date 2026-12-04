@@ -162,7 +162,7 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 - [x] RSA key management (separate OAEP + PSS key pairs, Argon2id-sealed private keys, session key vault, unlock page, password change re-seal), profile page
 - [x] AES-256-GCM upload/download, validation (allowlist, size, magic bytes), sandboxed preview, encrypted-blob export, encryption inspector (hexdump + entropy), delete
 - [x] SHA-256 integrity verification (stored file: GCM + hash; local copy compare; verify all), scripts/tamper_demo.py
-- [ ] RSA-PSS digital signatures
+- [x] RSA-PSS digital signatures (sign/re-sign, verify stored + local copy, export .sig + PEM verifiable with OpenSSL)
 - [ ] Secure sharing / revocation
 - [ ] RBAC + admin pages
 - [ ] Dashboards with Chart.js

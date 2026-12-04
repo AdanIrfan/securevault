@@ -1,0 +1,83 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, empty, post_button %}
+{% block title %}Digital signatures{% endblock %}
+{% block page_title %}Digital signatures{% endblock %}
+{% block content %}
+{% if results %}
+<div class="sv-card mb-4">
+  <div class="sv-card-title mb-3"><i class="bi bi-clipboard2-check text-violet"></i> Verification result</div>
+  {% for r in results %}{% include "signatures/_result.html" %}{% endfor %}
+</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="sv-card">
+      <div class="sv-card-title"><i class="bi bi-patch-check text-violet"></i> Sign & verify files</div>
+      <div class="sv-card-sub">Owners sign with their private RSA-PSS key. Anyone with access verifies with the signer's public key.</div>
+      {% if rows %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>File</th><th>Signature</th><th>Last verification</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+          {% for f, s in rows %}
+            <tr>
+              <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('files.detail', public_id=f.public_id) }}">{{ file_icon(f.extension) }}
+                <span class="min-w-0"><span class="d-block truncate text-white">{{ f.original_filename }}</span><small class="text-dim">owner {{ f.owner.username }}</small></span></a></td>
+              <td>{% if s %}<span class="badge-soft violet"><i class="bi bi-pen me-1"></i>{{ s.signer.username }}</span><div class="small text-dim mt-1">{{ s.created_at | dt }}</div>
+                  {% else %}<span class="badge-soft neutral">Unsigned</span>{% endif %}</td>
+              <td>{% if s and s.last_verified_ok is not none %}
+                    {% if s.last_verified_ok %}<span class="badge-soft ok"><i class="bi bi-check-circle me-1"></i>Valid</span>{% else %}<span class="badge-soft bad"><i class="bi bi-x-circle me-1"></i>Invalid</span>{% endif %}
+                    <div class="small text-dim mt-1">{{ s.last_verified_at | dt }}</div>
+                  {% else %}<span class="text-dim small">—</span>{% endif %}</td>
+              <td class="text-end text-nowrap">
+                {% if f.owner_id == current_user.id %}
+                  {{ post_button(url_for('signatures.sign', public_id=f.public_id), 'Re-sign' if s else 'Sign', 'bi-pen', cls='btn btn-outline-light btn-sm', loading='Signing…',
+                     confirm=('Replace your existing signature with a new one over the current content?' if s else None), confirm_title='Re-sign file') }}
+                {% endif %}
+                {% if s %}
+                  {{ post_button(url_for('signatures.verify', public_id=f.public_id), 'Verify', 'bi-patch-check', cls='btn btn-success-soft btn-sm', loading='Verifying…') }}
+                  <a href="{{ url_for('signatures.export', public_id=f.public_id) }}" class="btn btn-ghost btn-sm" data-bs-toggle="tooltip" title="Export .sig + public key for OpenSSL"><i class="bi bi-box-arrow-up-right"></i></a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty('bi-patch-check', 'No files yet', 'Upload a file, then sign it to prove its authenticity.', url_for('files.upload'), 'Upload a file') }}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-file-earmark-check text-green"></i> Verify a local copy</div>
+      <div class="sv-card-sub">Check a copy you received against the owner's signature — detects any modification.</div>
+      {% if signed_rows %}
+      <form method="post" action="{{ url_for('signatures.compare') }}" enctype="multipart/form-data" data-loading="Verifying…">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label">Signed file</label>
+        <select class="form-select mb-3" name="file_id">
+          {% for f, s in signed_rows %}<option value="{{ f.public_id }}" {{ 'selected' if focus and focus.id == f.id }}>{{ f.original_filename }} — {{ s.signer.username }}</option>{% endfor %}
+        </select>
+        <label class="form-label">Local copy</label>
+        <input class="form-control mb-3" type="file" name="local_file" required>
+        <button class="btn btn-primary w-100"><i class="bi bi-patch-check me-1"></i>Verify signature</button>
+      </form>
+      {% else %}<p class="small text-muted mb-0">No signed files available yet.</p>{% endif %}
+    </div>
+    <div class="sv-card">
+      <div class="sv-card-title"><i class="bi bi-lightbulb text-amber"></i> Encryption ≠ signature</div>
+      <table class="table table-sm small mt-2">
+        <thead><tr><th></th><th>Encryption</th><th>Signature</th></tr></thead>
+        <tbody>
+          <tr><td class="text-dim">Goal</td><td>Confidentiality</td><td>Authenticity, integrity, non-repudiation</td></tr>
+          <tr><td class="text-dim">Uses</td><td>Recipient's <em>public</em> key (wrap) / AES key</td><td>Signer's <em>private</em> key</td></tr>
+          <tr><td class="text-dim">Reversed by</td><td>Recipient's private key</td><td>Anyone with the public key verifies</td></tr>
+          <tr><td class="text-dim">Here</td><td>AES-256-GCM + RSA-OAEP</td><td>RSA-PSS + SHA-256</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

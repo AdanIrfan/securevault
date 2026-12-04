@@ -1,0 +1,27 @@
+{% set sig = file.signatures.first() %}
+<div class="sv-card mb-4">
+  <div class="sv-card-title"><i class="bi bi-patch-check text-violet"></i> Digital signature</div>
+  <div class="sv-card-sub">RSA-PSS over the original content with the owner's signing key.</div>
+  {% if sig %}
+    <dl class="kv small mb-3">
+      <dt>Signed by</dt><dd>{{ sig.signer.username }} · {{ sig.created_at | dt }}</dd>
+      <dt>Key fingerprint</dt><dd class="mono break-all">{{ sig.public_key_fingerprint }}</dd>
+      <dt>Last verification</dt><dd>{% if sig.last_verified_ok is none %}<span class="text-dim">never</span>{% elif sig.last_verified_ok %}<span class="badge-soft ok">Valid</span>{% else %}<span class="badge-soft bad">Invalid</span>{% endif %}</dd>
+    </dl>
+  {% else %}
+    <p class="small text-muted">Not signed yet.</p>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if access.is_owner %}
+    <form method="post" action="{{ url_for('signatures.sign', public_id=file.public_id) }}" data-loading="Signing…"
+      {%- if sig %} data-confirm="Replace your existing signature with a new one?" data-confirm-title="Re-sign file" data-confirm-button="Re-sign"{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="detail">
+      <button class="btn btn-outline-light btn-sm"><i class="bi bi-pen me-1"></i>{{ 'Re-sign' if sig else 'Sign file' }}</button>
+    </form>
+    {% endif %}
+    {% if sig %}
+      {{ post_button(url_for('signatures.verify', public_id=file.public_id), 'Verify signature', 'bi-patch-check', cls='btn btn-success-soft btn-sm', loading='Verifying…') }}
+      <a href="{{ url_for('signatures.export', public_id=file.public_id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>Export</a>
+    {% endif %}
+  </div>
+</div>

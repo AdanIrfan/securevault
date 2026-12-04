@@ -1,0 +1,18 @@
+<div class="result-banner {{ 'ok' if r.valid else 'bad' }} mb-3">
+  <i class="bi {{ 'bi-patch-check-fill' if r.valid else 'bi-patch-exclamation-fill' }}"></i>
+  <div class="min-w-0 flex-grow-1">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+      <strong class="text-white">SIGNATURE {{ 'VALID' if r.valid else 'INVALID' }} — {{ r.signature.file.original_filename }}</strong>
+      <span class="badge-soft neutral">{{ 'Stored file' if r.mode == 'stored' else 'Local copy: ' ~ r.local_name }}</span>
+    </div>
+    <div class="small text-muted mb-2">{{ r.message }}</div>
+    <dl class="kv small mb-0">
+      <dt>Signer</dt><dd>{{ r.signature.signer.username }}</dd>
+      <dt>Algorithm</dt><dd>{{ r.signature.algorithm }} · MGF1-SHA256 · max salt</dd>
+      <dt>Signer key</dt><dd class="mono break-all">{{ r.signature.public_key_fingerprint }} {% if not r.key_matches_signer %}<span class="badge-soft warn">key changed since signing</span>{% endif %}</dd>
+      <dt>Signed SHA-256</dt><dd class="mono break-all text-cyan">{{ r.signature.signed_sha256 }}</dd>
+      <dt>Content SHA-256</dt><dd class="mono break-all {{ 'text-green' if r.valid else 'text-red' }}">{{ r.computed_sha256 or 'not computable (decryption failed)' }}</dd>
+      <dt>Signed at</dt><dd>{{ r.signature.created_at | dt }}</dd>
+    </dl>
+  </div>
+</div>
