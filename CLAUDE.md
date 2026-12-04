@@ -187,7 +187,8 @@ browser (no console/CSP errors, responsive at 390px).
   UTF-8 then cp1252.
 - Any user-supplied LIKE pattern must go through `validators.escape_like` with `escape="\\"`.
 - Wrong vault-unlock passwords count toward lockout via `auth_service.record_failed_password`.
-- Demo accounts come from `flask --app run seed-demo` (passwords listed in README/`app/cli.py`).
+- Demo accounts come from `flask --app run seed-demo`. Never hardcode demo passwords in code or docs:
+  they are random (printed once) or taken from `SECUREVAULT_DEMO_<USER>_PASSWORD` env vars.
 
 ### Known limitations / ideas
 See README "Limitations" and "Future improvements" (server-side not E2E encryption, revocation

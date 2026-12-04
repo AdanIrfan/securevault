@@ -308,16 +308,30 @@ def test_rate_limiter_window():
 
 
 # ------------------------------------------------------------- CLI & demo script
-def test_seed_demo_and_create_admin(app):
+def test_seed_demo_and_create_admin(app, monkeypatch):
+    import re
     runner = app.test_cli_runner()
+    monkeypatch.setenv("SECUREVAULT_DEMO_ALICE_PASSWORD", "Rabbit-Hole#2026")
     out = runner.invoke(args=["seed-demo"]).output
     assert "alice uploaded confidential-report.txt" in out
+    assert "Rabbit-Hole#2026   (from $SECUREVAULT_DEMO_ALICE_PASSWORD)" in out
+    bob_password = re.search(r"bob\s+password: (\S+)\s+\(randomly generated\)", out).group(1)
+    # generated passwords are random and satisfy the password policy
+    import click
+    from app.cli import demo_password
+    from app.security.passwords import password_problems
+    assert not password_problems(bob_password, "bob") and demo_password("bob")[0] != demo_password("bob")[0]
+    monkeypatch.setenv("SECUREVAULT_DEMO_BOB_PASSWORD", "weak")
+    with pytest.raises(click.ClickException):
+        demo_password("bob")
+    monkeypatch.delenv("SECUREVAULT_DEMO_BOB_PASSWORD")
     assert "already exists" in runner.invoke(args=["seed-demo"]).output  # idempotent
     with app.app_context():
         assert db.session.execute(db.select(db.func.count(File.id))).scalar() == 2
         assert audit_service.verify_chain()["valid"]
     c = app.test_client()
-    assert login(c, "bob", "Builder#Bridge42").status_code == 302
+    assert login(c, "bob", bob_password).status_code == 302
+    assert login(app.test_client(), "alice", "Rabbit-Hole#2026").status_code == 302
     assert b"confidential-report.txt" in c.get("/shared").data
     result = runner.invoke(args=["create-admin", "--username", "ops", "--email", "ops@example.com",
                                  "--password", "Night-Shift#2026"])
@@ -344,3 +358,4 @@ def test_tamper_demo_script_toggles(app, make_user, monkeypatch, capsys):
     assert b"INTACT" in alice.post(f"/integrity/{pid}/verify").data
     monkeypatch.setattr(sys, "argv", ["tamper_demo.py", "nope"])
     assert tamper_demo.main() == 1
+

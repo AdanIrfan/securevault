@@ -1,0 +1,53 @@
+SecureVault — how to run it
+===========================
+
+Everything is already set up on your machine (virtual environment, .env and demo data), so you only need to start the server:
+
+cd ~/securevault
+.venv/bin/python run.py
+
+Then open http://127.0.0.1:5000 in your browser and sign in with one of the demo accounts:
+
+┌──────────┬──────────────────────────────────────────────┐
+│ Username │                    Role                      │
+├──────────┼──────────────────────────────────────────────┤
+│ admin    │ Admin                                        │
+├──────────┼──────────────────────────────────────────────┤
+│ alice    │ User (owns the sample files)                 │
+├──────────┼──────────────────────────────────────────────┤
+│ bob      │ User (files shared with him)                 │
+└──────────┴──────────────────────────────────────────────┘
+
+Demo passwords are NOT written in this guide or anywhere in the repository.
+They are printed once in the terminal when you run the seed command (see below),
+or you can choose your own with environment variables before seeding:
+
+export SECUREVAULT_DEMO_ADMIN_PASSWORD='your-own-strong-passphrase'
+export SECUREVAULT_DEMO_ALICE_PASSWORD='another-strong-passphrase'
+export SECUREVAULT_DEMO_BOB_PASSWORD='a-third-strong-passphrase'
+
+(Passwords must meet the policy: 10+ characters, at least three of lowercase,
+uppercase, digits and symbols, not containing the username or common words.)
+
+Press Ctrl+C in the terminal to stop the server.
+
+Other useful commands (run from ~/securevault):
+.venv/bin/python -m pytest                      # run the 122 tests
+.venv/bin/python scripts/tamper_demo.py          # list files and their ids
+.venv/bin/python scripts/tamper_demo.py <id>     # flip one bit to demo an integrity failure (run again to restore)
+
+To start fresh with clean demo data (this deletes all local accounts and files):
+rm -f instance/securevault.db storage/*.enc
+.venv/bin/flask --app run seed-demo              # note the passwords it prints
+.venv/bin/python run.py
+
+On a different computer (for example, after cloning the repo for your instructor):
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # then put a random value in SECRET_KEY
+flask --app run seed-demo          # note the passwords it prints
+python run.py
+You can generate a value for SECRET_KEY with python -c "import secrets; print(secrets.token_hex(32))".
+
+If you restart the server while you're still signed in, the app will ask you to re-enter your password on an "Unlock vault" page. That's expected: your keys are only kept in memory.

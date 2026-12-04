@@ -31,7 +31,6 @@ control**, and every security event goes into a **hash-chained, append-only audi
 14. [Screenshots](#screenshots)
 15. [Limitations](#limitations)
 16. [Future improvements](#future-improvements)
-17. [Team](#team-members)
 
 ---
 
@@ -248,13 +247,27 @@ flask --app run create-admin   # interactive admin account creation
 python scripts/tamper_demo.py  # list files; pass a file id to flip one bit of its blob
 ```
 
-Demo accounts created by `seed-demo` (for local demonstration only):
+### Demo accounts
 
-| Username | Password | Role |
-|---|---|---|
-| `admin` | `Control-Room#2026` | admin |
-| `alice` | `Wonderland#2026` | user (owns `confidential-report.txt` and `grades.csv`) |
-| `bob` | `Builder#Bridge42` | user (download access to the report, view access to the CSV) |
+`seed-demo` creates three local demo accounts — `admin` (administrator), `alice` (owns
+`confidential-report.txt`, signed and shared, and `grades.csv`) and `bob` (download access to
+the report, view access to the CSV). **No demo password is stored in this repository.** Each
+password is either:
+
+- **generated randomly** with Python's `secrets` module and printed **once** in the terminal
+  when you run `seed-demo` — copy them before closing the terminal; or
+- **chosen by you** through environment variables, which must satisfy the password policy:
+
+```bash
+export SECUREVAULT_DEMO_ADMIN_PASSWORD='your-own-strong-passphrase'
+export SECUREVAULT_DEMO_ALICE_PASSWORD='another-strong-passphrase'
+export SECUREVAULT_DEMO_BOB_PASSWORD='a-third-strong-passphrase'
+flask --app run seed-demo
+```
+
+Running `seed-demo` again skips accounts that already exist and leaves their passwords unchanged.
+If you lose a demo password, reset the demo data (below) and seed again. Demo accounts are for
+local demonstration only — never seed them on a publicly reachable server.
 
 To reset all data, stop the server and delete `instance/securevault.db` and `storage/*.enc`.
 
@@ -359,16 +372,6 @@ These were captured from the running app with the demo data. Replace them with y
 - Signed audit-log checkpoints (periodically signing the chain head) and SIEM export.
 - Expiring share links and download limits.
 - Hybrid post-quantum key encapsulation (ML-KEM) for key wrapping.
-
-## Team members
-
-| Name | Roll number | Role |
-|---|---|---|
-| *[Member name]* | *[Roll no.]* | *[e.g. Cryptography & backend]* |
-| *[Member name]* | *[Roll no.]* | *[e.g. Frontend & UI]* |
-| *[Member name]* | *[Roll no.]* | *[e.g. Testing & documentation]* |
-
-Course: Information Security · Instructor: *[Instructor name]* · Semester: *[Semester]*
 
 ## License
 
