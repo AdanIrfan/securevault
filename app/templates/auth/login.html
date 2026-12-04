@@ -1,0 +1,25 @@
+{% extends "layout_public.html" %}
+{% from "partials/forms.html" import field, password %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-wrap pt-0">
+  <div class="sv-card auth-card p-4 p-md-5">
+    <div class="text-center mb-4">
+      <span class="sv-logo mx-auto mb-3"><i class="bi bi-shield-lock-fill"></i></span>
+      <h3 class="mb-1">Welcome back</h3>
+      <p class="text-muted small mb-0">Your password also unlocks your private keys for this session.</p>
+    </div>
+    <form method="post" novalidate data-loading="Verifying…">
+      {{ form.hidden_tag() }}
+      {{ field(form.username, icon='bi-person', placeholder='alice', autocomplete='username') }}
+      {{ password(form.password) }}
+      <button type="submit" class="btn btn-primary w-100 mt-2"><i class="bi bi-box-arrow-in-right me-2"></i>Sign in</button>
+    </form>
+    <div class="glow-line my-4"></div>
+    <div class="d-flex justify-content-between small text-muted">
+      <span><i class="bi bi-shield-check text-green me-1"></i>Argon2id · lockout after {{ config.MAX_FAILED_LOGINS }} failures</span>
+      <a href="{{ url_for('auth.register') }}">Create account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

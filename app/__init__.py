@@ -38,9 +38,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .routes.main import bp as main_bp
+    from .routes import auth, dashboard, main
 
-    app.register_blueprint(main_bp)
+    for module in (main, auth, dashboard):
+        app.register_blueprint(module.bp)
 
 
 def _register_error_handlers(app: Flask) -> None:

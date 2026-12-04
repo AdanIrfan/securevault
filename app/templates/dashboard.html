@@ -1,0 +1,9 @@
+{% extends "layout_app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="sv-card">
+  <div class="sv-card-title"><i class="bi bi-person-check text-cyan"></i> Signed in as {{ current_user.username }}</div>
+  <p class="sv-card-sub mb-0">Last login: {{ current_user.last_login_at | dt }} · Role: {{ current_user.role }}</p>
+</div>
+{% endblock %}

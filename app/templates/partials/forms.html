@@ -1,0 +1,41 @@
+{% macro field(f, icon=None, placeholder='', type=None, autocomplete=None, help=None, extra={}) -%}
+<div class="mb-3">
+  {{ f.label(class="form-label") }}
+  <div class="{{ 'input-group' if icon }}">
+    {% if icon %}<span class="input-group-text"><i class="bi {{ icon }}"></i></span>{% endif %}
+    {{ f(class="form-control" + (" is-invalid" if f.errors else ""), placeholder=placeholder, autocomplete=autocomplete, **extra) }}
+    {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors | join(' ') }}</div>{% endif %}
+  </div>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro password(f, autocomplete='current-password', strength=False, placeholder='••••••••••') -%}
+<div class="mb-3">
+  {{ f.label(class="form-label") }}
+  <div class="input-group">
+    <span class="input-group-text"><i class="bi bi-key"></i></span>
+    {% if strength %}
+      {{ f(class="form-control" + (" is-invalid" if f.errors else ""), placeholder=placeholder, autocomplete=autocomplete, **{'data-strength': f.id ~ '-strength'}) }}
+    {% else %}
+      {{ f(class="form-control" + (" is-invalid" if f.errors else ""), placeholder=placeholder, autocomplete=autocomplete) }}
+    {% endif %}
+    <button class="btn btn-outline-light" type="button" data-toggle-password="{{ f.id }}" aria-label="Show password"><i class="bi bi-eye"></i></button>
+  </div>
+  {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors | join(' ') }}</div>{% endif %}
+  {% if strength %}
+  <div id="{{ f.id }}-strength">
+    <div class="strength-track"><div class="strength-bar"></div></div>
+    <div class="strength-label">Enter a password</div>
+    <ul class="req-list">
+      <li data-req="length"><i class="bi bi-circle"></i>10+ characters</li>
+      <li data-req="upper"><i class="bi bi-circle"></i>Uppercase letter</li>
+      <li data-req="lower"><i class="bi bi-circle"></i>Lowercase letter</li>
+      <li data-req="digit"><i class="bi bi-circle"></i>Number</li>
+      <li data-req="symbol"><i class="bi bi-circle"></i>Symbol</li>
+      <li data-req="notCommon"><i class="bi bi-circle"></i>Not common / no username</li>
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}

@@ -157,8 +157,8 @@ Reset local data: delete `instance/securevault.db` and `storage/*.enc`.
 ## 8. Current implementation status
 
 - [x] Project skeleton, config, security headers, vendored assets, theme, landing page
-- [ ] Audit logging (hash chain)
-- [ ] Authentication (Argon2id, lockout, rate limit)
+- [x] Audit logging service (hash chain, append-only triggers) — viewer page pending
+- [x] Authentication (Argon2id, lockout, IP rate limit, anti-fixation)
 - [ ] RSA key management + vault unlock
 - [ ] AES-256-GCM upload/download
 - [ ] SHA-256 integrity verification + tamper demo
