@@ -1,0 +1,108 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, verify_badge, post_button %}
+{% block title %}{{ file.original_filename }}{% endblock %}
+{% block page_title %}File details{% endblock %}
+{% block content %}
+<div class="sv-card mb-4">
+  <div class="d-flex flex-wrap gap-3 align-items-center">
+    {{ file_icon(file.extension) }}
+    <div class="min-w-0 flex-grow-1">
+      <h4 class="mb-1 truncate">{{ file.original_filename }}</h4>
+      <div class="d-flex flex-wrap gap-2 align-items-center small">
+        {{ verify_badge(file) }}
+        <span class="badge-soft info"><i class="bi bi-lock-fill me-1"></i>{{ file.algorithm }}</span>
+        {% if access.is_owner %}<span class="badge-soft violet"><i class="bi bi-person-check me-1"></i>Owner</span>
+        {% else %}<span class="badge-soft neutral"><i class="bi bi-share me-1"></i>Shared by {{ file.owner.username }} · {{ access.level }}</span>{% endif %}
+        {% if not blob_present %}<span class="badge-soft bad"><i class="bi bi-exclamation-triangle me-1"></i>Blob missing</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if access.can_download %}
+        {{ post_button(url_for('files.download', public_id=file.public_id), 'Decrypt & download', 'bi-download', cls='btn btn-primary', loading='Decrypting…', download=True) }}
+      {% endif %}
+      {% if previewable %}<a href="{{ url_for('files.preview', public_id=file.public_id) }}" target="_blank" rel="noopener" class="btn btn-outline-light"><i class="bi bi-eye me-1"></i>Preview</a>{% endif %}
+      {% if access.is_owner %}
+        <a href="{{ url_for('files.download_encrypted', public_id=file.public_id) }}" class="btn btn-outline-light" data-bs-toggle="tooltip" title="Download the raw ciphertext exactly as stored"><i class="bi bi-file-earmark-lock me-1"></i>Encrypted blob</a>
+        {{ post_button(url_for('files.delete', public_id=file.public_id), 'Delete', 'bi-trash', cls='btn btn-danger-soft',
+            confirm='Permanently delete “' ~ file.original_filename ~ '”? The encrypted blob and every wrapped key will be destroyed.',
+            danger=True, confirm_title='Delete file', confirm_button='Delete permanently') }}
+      {% endif %}
+    </div>
+  </div>
+  {% if file.description %}<p class="text-muted mt-3 mb-0">{{ file.description }}</p>{% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-info-square text-blue"></i> Metadata</div>
+      <div class="sv-card-sub">Stored alongside the encrypted blob. The AES key is not stored anywhere in plaintext.</div>
+      <dl class="kv mb-0">
+        <dt>Owner</dt><dd>{{ file.owner.username }}</dd>
+        <dt>Uploaded</dt><dd>{{ file.created_at | dt }}</dd>
+        <dt>Type</dt><dd><span class="mono">.{{ file.extension }}</span> · {{ file.mime_type }}</dd>
+        <dt>Original size</dt><dd>{{ file.size_bytes | filesize }} <span class="text-dim">({{ file.size_bytes }} bytes)</span></dd>
+        <dt>Encrypted size</dt><dd>{{ file.encrypted_size | filesize }} <span class="text-dim">(+16-byte GCM tag)</span></dd>
+        <dt>SHA-256 (original)</dt><dd class="mono small break-all text-cyan">{{ file.sha256 }}</dd>
+        <dt>Nonce (96-bit)</dt><dd class="mono small break-all">{{ file.nonce.hex() }}</dd>
+        <dt>Stored as</dt><dd class="mono small break-all">storage/{{ file.storage_name }}</dd>
+        <dt>Downloads</dt><dd>{{ file.download_count }}</dd>
+        <dt>Last verified</dt><dd>{{ file.last_verified_at | dt }} {% if file.last_verified_at %}{{ verify_badge(file) }}{% endif %}</dd>
+      </dl>
+    </div>
+
+    <div class="sv-card" id="inspector">
+      <div class="d-flex flex-wrap align-items-start gap-2">
+        <div>
+          <div class="sv-card-title"><i class="bi bi-binoculars text-cyan"></i> Encryption inspector</div>
+          <div class="sv-card-sub mb-0">Compare the bytes on disk with the decrypted original. Decryption uses <em>your</em> wrapped key copy.</div>
+        </div>
+        {% if not inspector %}
+        <div class="ms-auto">{{ post_button(url_for('files.inspect', public_id=file.public_id) ~ '#inspector', 'Run decryption demo', 'bi-play-circle', cls='btn btn-primary btn-sm', loading='Decrypting…') }}</div>
+        {% endif %}
+      </div>
+      {% if inspector %}
+      <div class="pipeline my-3">
+        <span class="step"><i class="bi bi-key"></i>Unwrap DEK (RSA-OAEP, {{ inspector.wrapped_key_bits }}-bit block)</span><span class="arrow"><i class="bi bi-arrow-right"></i></span>
+        <span class="step"><i class="bi bi-unlock"></i>AES-GCM decrypt + tag check</span><span class="arrow"><i class="bi bi-arrow-right"></i></span>
+        <span class="step"><i class="bi bi-fingerprint"></i>SHA-256 match</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="d-flex justify-content-between small mb-1"><span class="small-caps">Stored ciphertext · {{ inspector.cipher_size }} B</span><span class="text-violet">entropy {{ inspector.cipher_entropy }} bits/byte</span></div>
+          <div class="hexdump cipher">{{ inspector.cipher_hex }}</div>
+        </div>
+        <div class="col-lg-6">
+          <div class="d-flex justify-content-between small mb-1"><span class="small-caps">Decrypted plaintext · {{ inspector.plain_size }} B</span><span class="text-green">entropy {{ inspector.plain_entropy }} bits/byte</span></div>
+          <div class="hexdump plain">{{ inspector.plain_hex }}</div>
+        </div>
+      </div>
+      {% if inspector.text_preview %}
+      <div class="small-caps mt-3 mb-1">Plaintext preview</div>
+      <div class="hexdump">{{ inspector.text_preview }}</div>
+      {% endif %}
+      <dl class="kv small mt-3 mb-0">
+        <dt>GCM auth tag</dt><dd class="mono break-all">{{ inspector.tag_hex }}</dd>
+        <dt>Associated data</dt><dd class="mono break-all">{{ inspector.aad }}</dd>
+        <dt>Your wrapped DEK</dt><dd class="mono break-all text-dim">{{ inspector.wrapped_key_b64[:120] }}…</dd>
+        <dt>SHA-256 now</dt><dd class="mono break-all text-green">{{ inspector.sha256_now }} <i class="bi bi-check-circle-fill"></i></dd>
+      </dl>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-key text-violet"></i> Your access</div>
+      <div class="sv-card-sub">Each authorised user holds their own RSA-OAEP-wrapped copy of the file key.</div>
+      <dl class="kv small mb-0">
+        <dt>Permission</dt><dd>{{ access.level | title }}</dd>
+        <dt>Key wrapping</dt><dd>{{ my_key.algorithm if my_key else '—' }}</dd>
+        <dt>Wrapped for key</dt><dd class="mono break-all">{{ my_key.key_fingerprint if my_key else '—' }}</dd>
+        <dt>Key copies</dt><dd>{{ file.keys.count() }} user{{ 's' if file.keys.count() != 1 }} can unwrap this file key</dd>
+      </dl>
+    </div>
+    {% block side_panels %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

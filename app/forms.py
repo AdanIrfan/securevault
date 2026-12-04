@@ -1,5 +1,6 @@
 """WTForms definitions. Every form carries a CSRF token via Flask-WTF."""
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileRequired
 from wtforms import BooleanField, PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length, Optional, Regexp, ValidationError
 
@@ -70,3 +71,9 @@ class ChangePasswordForm(FlaskForm):
     def __init__(self, username: str = "", *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._username = username
+
+
+class UploadForm(FlaskForm):
+    file = FileField("File", validators=[FileRequired(message="Choose a file to encrypt and upload.")])
+    description = StringField("Description (optional)", validators=[Optional(), Length(max=300)])
+    submit = SubmitField("Encrypt & upload")

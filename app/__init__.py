@@ -11,11 +11,13 @@ from .extensions import csrf, db, login_manager
 from .security.headers import init_security_headers
 
 
-def create_app(config_name: str | None = None) -> Flask:
+def create_app(config_name: str | None = None, overrides: dict | None = None) -> Flask:
     config_name = config_name or os.environ.get("SECUREVAULT_ENV", "development")
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(CONFIGS.get(config_name, CONFIGS["development"]))
     app.config["ENV_NAME"] = config_name
+    if overrides:
+        app.config.update(overrides)
     app.config["SECRET_KEY"] = resolve_secret_key(app.config)
 
     os.makedirs(app.instance_path, exist_ok=True)
@@ -38,9 +40,9 @@ def create_app(config_name: str | None = None) -> Flask:
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .routes import auth, dashboard, main, profile
+    from .routes import auth, dashboard, files, main, profile
 
-    for module in (main, auth, dashboard, profile):
+    for module in (main, auth, dashboard, profile, files):
         app.register_blueprint(module.bp)
 
 

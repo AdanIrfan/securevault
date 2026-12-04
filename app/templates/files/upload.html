@@ -1,0 +1,49 @@
+{% extends "layout_app.html" %}
+{% block title %}Upload{% endblock %}
+{% block page_title %}Upload & encrypt{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="sv-card">
+      <div class="sv-card-title"><i class="bi bi-cloud-arrow-up text-cyan"></i> Upload a file</div>
+      <div class="sv-card-sub">The file is hashed, encrypted with a fresh AES-256-GCM key, and only the ciphertext is written to storage.</div>
+      <form method="post" enctype="multipart/form-data" novalidate data-loading="Encrypting…" data-overlay="1">
+        {{ form.hidden_tag() }}
+        <div class="dropzone mb-3" role="button" tabindex="0" data-max-bytes="{{ max_bytes }}" data-allowed="{{ allowed | join(',') }}">
+          {{ form.file(accept="." ~ (allowed | join(',.'))) }}
+          <i class="bi bi-cloud-arrow-up"></i>
+          <div class="mt-2 fw-650 text-white">Drop a file here or click to browse</div>
+          <div class="small text-muted">Max {{ max_upload_mb }} MB · {{ allowed | join(', ') }}</div>
+          <div class="dz-filename mt-3 small text-cyan"></div>
+        </div>
+        <div class="mb-3">
+          {{ form.description.label(class="form-label") }}
+          {{ form.description(class="form-control", placeholder="e.g. Signed project proposal v2", maxlength=300) }}
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-shield-lock me-2"></i>Encrypt & upload</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="sv-card mb-4">
+      <div class="sv-card-title"><i class="bi bi-diagram-3 text-blue"></i> What happens on upload</div>
+      <div class="sv-card-sub">Every step uses the <code>cryptography</code> library — nothing is simulated.</div>
+      <ol class="list-unstyled mb-0">
+        {% for icon, title, text in [
+          ('bi-funnel', 'Validate', 'Extension allowlist, size limit and magic-byte check; filename sanitised.'),
+          ('bi-fingerprint', 'Hash', 'SHA-256 of the original bytes is stored for later integrity checks.'),
+          ('bi-dice-5', 'Generate key', '256-bit random file key (DEK) and 96-bit nonce from the OS CSPRNG.'),
+          ('bi-lock-fill', 'Encrypt', 'AES-256-GCM with associated data bound to the file id; 128-bit tag.'),
+          ('bi-key-fill', 'Wrap key', 'DEK encrypted with your RSA-OAEP-SHA256 public key; plaintext DEK discarded.'),
+          ('bi-hdd', 'Store', 'Ciphertext written as a random-named blob outside the web root (mode 0600).'),
+        ] %}
+        <li class="d-flex gap-3 {{ 'mb-3' if not loop.last }}">
+          <span class="event-icon tone-cyan">{{ loop.index }}</span>
+          <div><div class="fw-650 text-white"><i class="bi {{ icon }} me-1 text-cyan"></i>{{ title }}</div><div class="small text-muted">{{ text }}</div></div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% macro file_icon(ext) -%}
+{%- set map = {
+  'pdf': ('bi-file-earmark-pdf', 'tone-red'), 'png': ('bi-file-earmark-image', 'tone-violet'),
+  'jpg': ('bi-file-earmark-image', 'tone-violet'), 'jpeg': ('bi-file-earmark-image', 'tone-violet'),
+  'gif': ('bi-file-earmark-image', 'tone-violet'), 'webp': ('bi-file-earmark-image', 'tone-violet'),
+  'docx': ('bi-file-earmark-word', 'tone-blue'), 'odt': ('bi-file-earmark-word', 'tone-blue'),
+  'xlsx': ('bi-file-earmark-spreadsheet', 'tone-green'), 'csv': ('bi-filetype-csv', 'tone-green'),
+  'pptx': ('bi-file-earmark-slides', 'tone-amber'), 'zip': ('bi-file-earmark-zip', 'tone-amber'),
+  'json': ('bi-filetype-json', 'tone-cyan'), 'md': ('bi-markdown', 'tone-cyan'),
+} -%}
+{%- set icon, tone = map.get(ext, ('bi-file-earmark-text', 'tone-cyan')) -%}
+<span class="file-icon {{ tone }}"><i class="bi {{ icon }}"></i></span>
+{%- endmacro %}
+
+{% macro verify_badge(file) -%}
+{%- if file.last_verified_ok is none -%}<span class="badge-soft neutral"><i class="bi bi-dash-circle me-1"></i>Not verified</span>
+{%- elif file.last_verified_ok -%}<span class="badge-soft ok"><i class="bi bi-check-circle me-1"></i>Intact</span>
+{%- else -%}<span class="badge-soft bad"><i class="bi bi-exclamation-octagon me-1"></i>Modified</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro empty(icon, title, text, action_url=None, action_label=None) -%}
+<div class="empty-state">
+  <div class="icon"><i class="bi {{ icon }}"></i></div>
+  <h5>{{ title }}</h5>
+  <p class="mb-3">{{ text }}</p>
+  {% if action_url %}<a href="{{ action_url }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro post_button(action, label, icon, cls='btn btn-outline-light btn-sm', confirm=None, danger=False, confirm_title=None, confirm_button=None, loading=None, download=False) -%}
+<form method="post" action="{{ action }}" class="d-inline"
+  {%- if confirm %} data-confirm="{{ confirm }}" data-confirm-title="{{ confirm_title or 'Please confirm' }}" data-confirm-button="{{ confirm_button or label }}"{% if danger %} data-confirm-danger="1"{% endif %}{% endif %}
+  {%- if loading %} data-loading="{{ loading }}"{% endif %}{% if download %} data-download="1"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="{{ cls }}"><i class="bi {{ icon }} me-1"></i>{{ label }}</button>
+</form>
+{%- endmacro %}

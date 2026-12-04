@@ -1,0 +1,63 @@
+{% extends "layout_app.html" %}
+{% from "partials/ui.html" import file_icon, verify_badge, empty, post_button %}
+{% block title %}My Files{% endblock %}
+{% block page_title %}My Files{% endblock %}
+{% block content %}
+<div class="sv-card">
+  <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+    <div>
+      <div class="sv-card-title mb-0"><i class="bi bi-folder2-open text-cyan"></i> Your encrypted files</div>
+      <div class="text-muted small">{{ files | length }} file{{ 's' if files | length != 1 }} · each encrypted with its own AES-256 key</div>
+    </div>
+    <form class="ms-auto d-flex gap-2" method="get" role="search">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search filenames" maxlength="100">
+      </div>
+      <select class="form-select form-select-sm w-auto" name="sort" data-autosubmit>
+        {% for key, label in [('newest','Newest'),('oldest','Oldest'),('name','Name'),('size','Largest')] %}
+        <option value="{{ key }}" {{ 'selected' if sort == key }}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  {% if files %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Name</th><th>Size</th><th>Uploaded</th><th>Integrity</th><th>Protection</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr>
+          <td>
+            <a href="{{ url_for('files.detail', public_id=f.public_id) }}" class="d-flex align-items-center gap-3 text-reset min-w-0">
+              {{ file_icon(f.extension) }}
+              <span class="min-w-0"><span class="d-block fw-650 truncate text-white">{{ f.original_filename }}</span>
+                <small class="text-dim mono">{{ f.sha256[:16] }}…</small></span>
+            </a>
+          </td>
+          <td class="text-muted">{{ f.size_bytes | filesize }}</td>
+          <td class="text-muted small">{{ f.created_at | dt }}</td>
+          <td>{{ verify_badge(f) }}</td>
+          <td>
+            <span class="badge-soft info"><i class="bi bi-lock-fill me-1"></i>AES-256-GCM</span>
+            {% if f.signatures is defined and f.signatures.count() %}<span class="badge-soft violet"><i class="bi bi-patch-check me-1"></i>Signed</span>{% endif %}
+            {% if f.shares is defined %}{% set n = f.shares.filter_by(revoked_at=None).count() %}{% if n %}<span class="badge-soft neutral"><i class="bi bi-people me-1"></i>{{ n }}</span>{% endif %}{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('files.detail', public_id=f.public_id) }}" class="btn btn-ghost btn-sm" data-bs-toggle="tooltip" title="Details"><i class="bi bi-info-circle"></i></a>
+            {{ post_button(url_for('files.download', public_id=f.public_id), '', 'bi-download', cls='btn btn-ghost btn-sm', loading='', download=True) }}
+            {{ post_button(url_for('files.delete', public_id=f.public_id), '', 'bi-trash', cls='btn btn-ghost btn-sm text-red',
+                confirm='Permanently delete “' ~ f.original_filename ~ '”? The encrypted blob and every wrapped key will be destroyed. Shared users lose access.',
+                danger=True, confirm_title='Delete file', confirm_button='Delete permanently') }}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif q %}
+    {{ empty('bi-search', 'No matches', 'No files match “' ~ q ~ '”.') }}
+  {% else %}
+    {{ empty('bi-cloud-arrow-up', 'No files yet', 'Upload your first file. It is encrypted before it ever touches the disk.', url_for('files.upload'), 'Upload a file') }}
+  {% endif %}
+</div>
+{% endblock %}
